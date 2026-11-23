@@ -104,6 +104,7 @@ return {
 					python = "py",
 					ruby = "rb",
 					rust = "rs",
+					sql = "sql",
 					teal = "tl",
 					r = "r",
 					typescript = "ts",

@@ -34,5 +34,6 @@ require("feat.spell").setup() -- 拼写检查：文本走原生高亮、代码�
 require("feat.table_align").setup() -- markdown 表格就地对齐（org-mode 式，:TableAlign）
 require("boot.autocmds") -- 加载自动命令
 require("boot.keymaps") -- 加载按键映射
+require("feat.multicursor").setup() -- 多光标（内置 multicursor）：放置/搜索/对齐，见 lua/feat/multicursor.lua
 require("local.textdiff").setup() -- 本地小模块：选区文本对比（:Diff / 可视模式 D、gD，见 lua/local/textdiff.lua）
 require("fix").setup() -- 临时修复守卫：:FixStatus 看上游修好没（见 lua/fix/init.lua）

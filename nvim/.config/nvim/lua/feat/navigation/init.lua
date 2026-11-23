@@ -5,6 +5,22 @@ local M = {}
 local api = vim.api
 local handlers = require("feat.navigation.handlers")
 
+--- overseer 任务列表的期望尺寸：直接问 overseer 自己的布局模块算，避免抄一份
+--- 常量。宽度必须每次动态求值：neotree 侧边栏一开，列表会被挤窄，写死宽度
+--- 会跟侧栏来回拉扯（还会被当成用户手动 resize 记进 override）。
+---@return { width: integer, height: integer }
+local function overseer_list_size()
+	local ok, size = pcall(function()
+		local layout = require("overseer.layout")
+		local opts = require("overseer.config").task_list
+		return {
+			width = layout.calculate_width(nil, opts),
+			height = layout.calculate_height(nil, opts),
+		}
+	end)
+	return ok and size or { width = 40, height = 10 }
+end
+
 --- 数据：filetype/buftype -> buffer 局部设置
 --- size 声明窗口期望尺寸，布局变化后由 winfix_guard 维持。
 M.settings = {
@@ -46,6 +62,16 @@ M.settings = {
 				return require("sqmeow.config").get().ui.result.height
 			end)
 			return { height = ok and height or 16 }
+		end,
+	},
+	["OverseerList"] = {
+		-- 底部任务列表：宽高都由 overseer 的 task_list 配置决定
+		size = overseer_list_size,
+	},
+	["OverseerOutput"] = {
+		-- 输出窗与列表同处一行，只随行高管；宽度是剩余空间，不能声明
+		size = function()
+			return { height = overseer_list_size().height }
 		end,
 	},
 }

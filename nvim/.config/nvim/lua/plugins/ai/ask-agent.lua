@@ -40,7 +40,7 @@ return {
 			tick = require("ui_menu").config.tick,
 			-- Claude Code：tmux 里的 CLI 走通用 paste+enter；busy 由它自己的 hooks 写标记
 			-- （~/.claude/ask-agent-state.sh，见 ask-agent.nvim/extensions/）。
-			-- 用 :AskAgentBackend claude 切过去。
+			-- aq 的选择器里所有后端都在，不用切。
 			extra = { require("ask_agent.backends.claude").new() },
 			-- 答案回写（默认关）：打开后 agent 本轮的最后一条回复会按 task_id 回到发出它的
 			-- 那条任务上——面板里 o 看问答、v 看这一轮的 diff（不再依赖插件自己记的 turn）。
@@ -187,7 +187,8 @@ return {
 		})
 
 		-- 映射：aq 直接提问，ab 入队（源码行留 sign + 虚拟文本），aB 逐条全发，
-		-- ad 状态面板（高频），ax 删光标行入队项，au 反悔最近一次删除/清空，ar 命名实例。
+		-- ad 状态面板（高频），ax 删光标行入队项，au 反悔最近一次删除/清空，ar 命名实例，
+		-- aT 固定发送目标（:AskAgentTarget! 取消），aD 直接问 deck（不弹选择器）。
 		-- ah 历史提问（可搜索/重发/跳回），ap prompt 模板选择，aP 选区存为模板，
 		-- av 审查最近一轮变更，aV 审查整个工作区 vs HEAD，ao 浮窗查看 agent 终端。
 		-- 批量队列管理用命令：:AskAgentBatchList / :AskAgentBatchClear。
@@ -210,9 +211,18 @@ return {
 		map("n", "<leader>ax", "<cmd>AskAgentBatchDelete<cr>", { desc = "AI: 删除光标行的入队提问" })
 		map("n", "<leader>au", "<cmd>AskAgentBatchUndo<cr>", { desc = "AI: 反悔（恢复刚删的入队提问）" })
 		map("n", "<leader>ar", "<cmd>AskAgentRename<cr>", { desc = "AI: 给 agent 实例命名" })
+		-- aq 的候选已经包含所有后端（终端 agent + deck），不用先切后端；
+		-- aT 把发送固定到某个实例（多个同 cwd 实例时有用），:AskAgentTarget! 解除。
+		-- aD 专供 deck：直接提问、不弹选择器（它只有一个目标，问了也没有别的可选）。
+		map("n", "<leader>aT", "<cmd>AskAgentTarget<cr>", { desc = "AI: 固定发送目标" })
+		map("n", "<leader>aD", function()
+			ask.ask({ backend = "deck", single_direct = true })
+		end, { desc = "AI: 直接问 deck（不选择实例）" })
+		-- aC 取消正在跑的那一轮（只有能真取消的后端才行，如 deck）。
+		map("n", "<leader>aC", "<cmd>AskAgentCancel<cr>", { desc = "AI: 取消正在运行的一轮" })
 		-- 状态面板：所有实例按「谁在等我」排序；<CR> 浮窗查看该 agent（再 <CR> 到代码锚点）、
 		-- v 看这条任务对应的那一轮 diff、o 看它的问题和答案（答案需 results = true）、
-		-- s 发、S 发该实例名下队列、a 确认完成。状态栏的 ⚠✓✗◐ 段也来自同一个状态层。
+		-- s 发、S 发该实例名下队列、a 确认完成、C 取消正在跑的一轮。状态栏的 ⚠✓✗◐ 段也来自同一个状态层。
 		map("n", "<leader>ad", "<cmd>AskAgentDashboard<cr>", { desc = "AI: agent 状态面板" })
 		-- 不进面板也能看：选一个实例，在浮窗里显示它的终端（rex / tmux / herdr 自动匹配）。
 		map("n", "<leader>ao", function()

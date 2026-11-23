@@ -11,56 +11,56 @@
 
 分类：
 
-| 目录 | 内容 | 数量 |
-| --- | --- | --- |
-| [`ai/`](ai/) | AI 对话 / 补全 / 外部 agent | 3 |
-| [`lsp/`](lsp/) | LSP、格式化、诊断、quickfix | 12 |
-| [`dap/`](dap/) | 调试器与容器开发 | 10 |
-| [`git/`](git/) | git 界面、diff、冲突、PR | 8 |
-| [`ui/`](ui/) | 界面外壳：状态列、标签栏、侧栏、取景器、主题 | 24 |
-| [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画 | 27 |
-| [`lang/`](lang/) | 语言/文件类型相关：treesitter、markdown、拼写、中文 | 18 |
-| [`tools/`](tools/) | 独立工具窗：测试、会话、数据库、日志、求值 | 24 |
+| 目录                 | 内容                                                | 数量 |
+| -------------------- | --------------------------------------------------- | ---- |
+| [`ai/`](ai/)         | AI 对话 / 补全 / 外部 agent                         | 3    |
+| [`lsp/`](lsp/)       | LSP、格式化、诊断、quickfix                         | 12   |
+| [`dap/`](dap/)       | 调试器与容器开发                                    | 10   |
+| [`git/`](git/)       | git 界面、diff、冲突、PR                            | 8    |
+| [`ui/`](ui/)         | 界面外壳：状态列、标签栏、侧栏、取景器、主题        | 24   |
+| [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 27   |
+| [`lang/`](lang/)     | 语言/文件类型相关：treesitter、markdown、拼写、中文 | 18   |
+| [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 24   |
 
 ## ai/
 
-| 文件 | 插件 | 用途 |
-| --- | --- | --- |
-| [ai/ask-agent.lua](ai/ask-agent.lua) | huayue5201/ask-agent.nvim | 把问题+代码锚点发给外部 agent（`<leader>aq`） |
-| [ai/codecompanion.lua](ai/codecompanion.lua) | olimorris/codecompanion.nvim | AI 聊天 / 内联改写（DeepSeek API） |
-| [ai/minuet.lua](ai/minuet.lua) | milanglacier/minuet-ai.nvim | AI 行内补全（ghost text，DeepSeek FIM） |
+| 文件                                         | 插件                         | 用途                                          |
+| -------------------------------------------- | ---------------------------- | --------------------------------------------- |
+| [ai/ask-agent.lua](ai/ask-agent.lua)         | huayue5201/ask-agent.nvim    | 把问题+代码锚点发给外部 agent（`<leader>aq`） |
+| [ai/codecompanion.lua](ai/codecompanion.lua) | olimorris/codecompanion.nvim | AI 聊天 / 内联改写（DeepSeek API）            |
+| [ai/minuet.lua](ai/minuet.lua)               | milanglacier/minuet-ai.nvim  | AI 行内补全（ghost text，DeepSeek FIM）       |
 
 ## lsp/
 
-| 文件 | 插件 | 用途 |
-| --- | --- | --- |
-| [lsp/crates.lua](lsp/crates.lua) | saecki/crates.nvim | Cargo.toml 依赖版本管理 |
-| [lsp/conform.lua](lsp/conform.lua) | stevearc/conform.nvim | 保存/手动格式化（慢 formatter 异步） |
-| [lsp/fidget.lua](lsp/fidget.lua) | j-hui/fidget.nvim | LSP 进度通知 |
-| [lsp/lazydev.lua](lsp/lazydev.lua) | folke/lazydev.nvim | 写 lua 配置时的 vim 运行时类型补全 |
-| [lsp/lsp-file-operations.lua](lsp/lsp-file-operations.lua) | antosha417/nvim-lsp-file-operations | 改名/移动文件时自动改 import |
-| [lsp/mason.lua](lsp/mason.lua) | mason-org/mason.nvim | LSP / 工具安装器 |
-| [lsp/namu.lua](lsp/namu.lua) | bassamsdata/namu.nvim | 符号 / 工作区符号选择器 |
-| [lsp/nvim-bqf.lua](lsp/nvim-bqf.lua) | kevinhwang91/nvim-bqf | quickfix 增强（预览） |
-| [lsp/nvim-lint.lua](lsp/nvim-lint.lua) | mfussenegger/nvim-lint | 外部 linter 诊断（补 LSP 盲区） |
-| [lsp/quicker.lua](lsp/quicker.lua) | stevearc/quicker.nvim | quickfix 界面美化 + 上下文预览 |
-| [lsp/tiny-code-action.lua](lsp/tiny-code-action.lua) | rachartier/tiny-code-action.nvim | code action 选择浮窗 |
-| [lsp/tiny-inline-diagnostic.lua](lsp/tiny-inline-diagnostic.lua) | rachartier/tiny-inline-diagnostic.nvim | 内联诊断（替代内置 virtual_text） |
+| 文件                                                             | 插件                                   | 用途                                 |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------ |
+| [lsp/crates.lua](lsp/crates.lua)                                 | saecki/crates.nvim                     | Cargo.toml 依赖版本管理              |
+| [lsp/conform.lua](lsp/conform.lua)                               | stevearc/conform.nvim                  | 保存/手动格式化（慢 formatter 异步） |
+| [lsp/fidget.lua](lsp/fidget.lua)                                 | j-hui/fidget.nvim                      | LSP 进度通知                         |
+| [lsp/lazydev.lua](lsp/lazydev.lua)                               | folke/lazydev.nvim                     | 写 lua 配置时的 vim 运行时类型补全   |
+| [lsp/lsp-file-operations.lua](lsp/lsp-file-operations.lua)       | antosha417/nvim-lsp-file-operations    | 改名/移动文件时自动改 import         |
+| [lsp/mason.lua](lsp/mason.lua)                                   | mason-org/mason.nvim                   | LSP / 工具安装器                     |
+| [lsp/namu.lua](lsp/namu.lua)                                     | bassamsdata/namu.nvim                  | 符号 / 工作区符号选择器              |
+| [lsp/nvim-bqf.lua](lsp/nvim-bqf.lua)                             | kevinhwang91/nvim-bqf                  | quickfix 增强（预览）                |
+| [lsp/nvim-lint.lua](lsp/nvim-lint.lua)                           | mfussenegger/nvim-lint                 | 外部 linter 诊断（补 LSP 盲区）      |
+| [lsp/quicker.lua](lsp/quicker.lua)                               | stevearc/quicker.nvim                  | quickfix 界面美化 + 上下文预览       |
+| [lsp/tiny-code-action.lua](lsp/tiny-code-action.lua)             | rachartier/tiny-code-action.nvim       | code action 选择浮窗                 |
+| [lsp/tiny-inline-diagnostic.lua](lsp/tiny-inline-diagnostic.lua) | rachartier/tiny-inline-diagnostic.nvim | 内联诊断（替代内置 virtual_text）    |
 
 ## dap/
 
-| 文件 | 插件 | 用途 |
-| --- | --- | --- |
-| [dap/nvim-dap.lua](dap/nvim-dap.lua) | mfussenegger/nvim-dap | 调试核心（断点 / repl） |
-| [dap/nvim-dap-view.lua](dap/nvim-dap-view.lua) | igorlfs/nvim-dap-view | dap-ui 的替代：单窗口 + 视图切换 |
-| [dap/nvim-dap-python.lua](dap/nvim-dap-python.lua) | mfussenegger/nvim-dap-python | Python 调试 |
-| [dap/nvim-dap-go.lua](dap/nvim-dap-go.lua) | leoluz/nvim-dap-go | Go 调试（dlv） |
-| [dap/nvim-dap-docker.lua](dap/nvim-dap-docker.lua) | docker/nvim-dap-docker | 接 `docker buildx debug` |
-| [dap/nvim-dap-cortex-debug.lua](dap/nvim-dap-cortex-debug.lua) | jedrzejboczar/nvim-dap-cortex-debug | 嵌入式 ARM / cortex-debug |
-| [dap/nvim-dap-disasm.lua](dap/nvim-dap-disasm.lua) | Jorenar/nvim-dap-disasm | 反汇编视图 |
-| [dap/nvim-dap-image.lua](dap/nvim-dap-image.lua) | dav1d-wright/nvim-dap-image | 调试时查看图像变量 |
-| [dap/nvim-dap-extensions.lua](dap/nvim-dap-extensions.lua) | 本地 | 自定义断点/变量扩展 |
-| [dap/nvim-dev-container.lua](dap/nvim-dev-container.lua) | esensar/nvim-dev-container | 读 `.devcontainer.json` 进容器开发 |
+| 文件                                                           | 插件                                | 用途                               |
+| -------------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
+| [dap/nvim-dap.lua](dap/nvim-dap.lua)                           | mfussenegger/nvim-dap               | 调试核心（断点 / repl）            |
+| [dap/nvim-dap-view.lua](dap/nvim-dap-view.lua)                 | igorlfs/nvim-dap-view               | dap-ui 的替代：单窗口 + 视图切换   |
+| [dap/nvim-dap-python.lua](dap/nvim-dap-python.lua)             | mfussenegger/nvim-dap-python        | Python 调试                        |
+| [dap/nvim-dap-go.lua](dap/nvim-dap-go.lua)                     | leoluz/nvim-dap-go                  | Go 调试（dlv）                     |
+| [dap/nvim-dap-docker.lua](dap/nvim-dap-docker.lua)             | docker/nvim-dap-docker              | 接 `docker buildx debug`           |
+| [dap/nvim-dap-cortex-debug.lua](dap/nvim-dap-cortex-debug.lua) | jedrzejboczar/nvim-dap-cortex-debug | 嵌入式 ARM / cortex-debug          |
+| [dap/nvim-dap-disasm.lua](dap/nvim-dap-disasm.lua)             | Jorenar/nvim-dap-disasm             | 反汇编视图                         |
+| [dap/nvim-dap-image.lua](dap/nvim-dap-image.lua)               | dav1d-wright/nvim-dap-image         | 调试时查看图像变量                 |
+| [dap/nvim-dap-extensions.lua](dap/nvim-dap-extensions.lua)     | 本地                                | 自定义断点/变量扩展                |
+| [dap/nvim-dev-container.lua](dap/nvim-dev-container.lua)       | esensar/nvim-dev-container          | 读 `.devcontainer.json` 进容器开发 |
 
 ## git/
 
@@ -110,6 +110,7 @@
 | --- | --- | --- |
 | [editor/blink.lua](editor/blink.lua) | saghen/blink.cmp | 补全引擎（LSP / path / buffer / snippet） |
 | [editor/nvim-autopairs.lua](editor/nvim-autopairs.lua) | windwp/nvim-autopairs | 括号自动配对 |
+| [editor/nvim-ts-autotag.lua](editor/nvim-ts-autotag.lua) | windwp/nvim-ts-autotag | HTML/JSX 标签自动闭合与重命名 |
 | [editor/surround.lua](editor/surround.lua) | kylechui/nvim-surround | 增删改包围符号 |
 | [editor/treesj.lua](editor/treesj.lua) | Wansmer/treesj | 代码块一键拆 / 合 |
 | [editor/dial.lua](editor/dial.lua) | monaqa/dial.nvim | 增减数字 / 日期 / 布尔 |
@@ -171,7 +172,6 @@
 | [tools/todo2.lua](tools/todo2.lua) | huayue5201/todo2 | TODO 管理（本地插件） |
 | [tools/cash.lua](tools/cash.lua) | nullromo/cash.nvim | 寄存器 / 剪贴板浏览（`<c-/>`） |
 | [tools/nurl.lua](tools/nurl.lua) | rodrigoscc/nurl.nvim | 用 Lua 写 HTTP 请求（替代 kulala） |
-| [tools/feed.lua](tools/feed.lua) | neo451/feed.nvim | RSS/Atom 阅读器：订阅插件发版（`:Feed` 打开索引） |
 | [tools/juan-logs.lua](tools/juan-logs.lua) | minigian/juan-logs.nvim | 大日志文件查看（>100MB） |
 | [tools/hexinspector.lua](tools/hexinspector.lua) | Punity122333/hexinspector.nvim | 数字进制 / 位模式查看 |
 | [tools/bitwise-visualizer.lua](tools/bitwise-visualizer.lua) | wellatleastitried/bitwise-visualizer.nvim | 位运算可视化 |
