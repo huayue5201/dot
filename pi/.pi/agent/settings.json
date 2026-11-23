@@ -16,8 +16,7 @@
   "packages": [
     "npm:@ff-labs/pi-fff",
     "npm:billion-context",
-    "npm:@narumitw/pi-usage",
-    "npm:@juicesharp/rpiv-ask-user-question"
+    "npm:@narumitw/pi-usage"
   ],
   "hideThinkingBlock": true
 }
