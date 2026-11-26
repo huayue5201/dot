@@ -142,7 +142,7 @@ return {
 				pi = "π",
 				claude = "✻", -- Claude Code 的星号
 				generic = "", -- nf-fa-terminal
-				fallback = "󰚩", -- nf-md-robot（未知 agent）
+				fallback = "", -- nf-md-robot（未知 agent）
 				ui = {
 					-- dashboard winbar 与通知前缀
 					header = "🤖", -- nf-md-robot

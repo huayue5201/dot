@@ -161,6 +161,14 @@ local function text_under_mouse()
 	if not ok or cfg.relative ~= "" then
 		return nil
 	end
+	-- 排除 statuscolumn / number / sign / fold 列：鼠标压在这些区域时
+	-- getmousepos() 仍报 column = 1（与第一列文本相同），不能靠 column 区分，
+	-- 必须用窗口的 textoff（文本左侧占用的列数，含 statuscolumn）来判断。
+	-- wincol 是本窗口内的 1-based 列，文本从 textoff + 1 开始。
+	local wi = vim.fn.getwininfo(m.winid)[1]
+	if not wi or m.wincol <= wi.textoff then
+		return nil
+	end
 	local buf = api.nvim_win_get_buf(m.winid)
 	if not api.nvim_buf_is_loaded(buf) then
 		return nil

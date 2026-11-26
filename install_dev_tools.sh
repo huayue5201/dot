@@ -134,7 +134,62 @@ else
 fi
 
 # -----------------------------
-# 7. 完成提示
+# 7. Neowright（agent 驱动的 Neovim TUI 调试/验证工具）
+# -----------------------------
+NEOWRIGHT_INSTALL_DIR="${NEOWRIGHT_INSTALL_DIR:-$HOME/.local/bin}"
+NEOWRIGHT_BIN="$(command -v neowright || true)"
+[ -n "$NEOWRIGHT_BIN" ] || NEOWRIGHT_BIN="$NEOWRIGHT_INSTALL_DIR/neowright"
+
+install_neowright() {
+  local repo="isak102/neowright"
+  local os arch tag url tmp
+
+  case "$(uname -s)" in
+    Darwin) os="apple-darwin" ;;
+    Linux) os="unknown-linux-gnu" ;;
+    *) warn "Neowright 不支持当前系统 ($(uname -s))，跳过"; return 0 ;;
+  esac
+  case "$(uname -m)" in
+    arm64 | aarch64) arch="aarch64" ;;
+    x86_64 | amd64) arch="x86_64" ;;
+    *) warn "Neowright 不支持当前架构 ($(uname -m))，跳过"; return 0 ;;
+  esac
+
+  tag="$(curl -fsSL --http1.1 "https://api.github.com/repos/$repo/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
+  if [ -z "$tag" ]; then
+    warn "无法获取 Neowright 最新版本"
+    return 1
+  fi
+
+  url="https://github.com/$repo/releases/download/$tag/neowright-$tag-$arch-$os.tar.gz"
+  tmp="$(mktemp -d)"
+  # GitHub Release 的 HTTP/2 在部分网络下会报 framing error，强制走 HTTP/1.1
+  if ! curl -fL --http1.1 "$url" | tar -xz -C "$tmp"; then
+    rm -rf "$tmp"
+    warn "Neowright 下载失败: $url"
+    return 1
+  fi
+
+  mkdir -p "$NEOWRIGHT_INSTALL_DIR"
+  install -m 755 "$tmp/neowright" "$NEOWRIGHT_INSTALL_DIR/neowright"
+  rm -rf "$tmp"
+  log "Neowright 已安装到 $NEOWRIGHT_INSTALL_DIR/neowright"
+}
+
+if [ -x "$NEOWRIGHT_BIN" ]; then
+  log "Neowright 已安装，跳过"
+else
+  log "安装 Neowright..."
+  install_neowright || warn "Neowright 安装失败"
+fi
+
+# agent skill（幂等；已安装时覆盖更新）
+if [ -x "$NEOWRIGHT_BIN" ]; then
+  "$NEOWRIGHT_BIN" skills install --global >/dev/null 2>&1 || warn "Neowright agent skill 安装失败"
+fi
+
+# -----------------------------
+# 8. 完成提示
 # -----------------------------
 log "======================="
 log "一键环境部署完成！"

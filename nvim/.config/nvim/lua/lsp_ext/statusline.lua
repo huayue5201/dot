@@ -189,6 +189,7 @@ function M.lsp_clients()
 		["eslint"] = 40,
 		["rustowl"] = 30,
 		["harper-ls"] = 50,
+		["copilot"] = 20,
 	}
 
 	-- 计算优先级和计数

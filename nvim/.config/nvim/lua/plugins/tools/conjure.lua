@@ -34,5 +34,54 @@ return {
 		-- 这类启动日志弹成右上角的 HUD 浮窗，并很快自动关闭——表现就是启动时闪一下。
 		-- 关掉它，HUD 只在你第一次求值之后才出现。
 		vim.g["conjure#log#hud#open_before_first_eval"] = false
+
+		-- conjure 的 on-load 是 vim.schedule 延迟执行的，回调里读的是「当前 buffer」的
+		-- filetype / buftype，而不是触发加载的那个 buffer。fff 之类的预览窗口会把
+		-- scratch buffer 的 ft 设成真实类型（fff/file_picker/preview.lua:453），conjure
+		-- 于是误判为打开了 JS 文件并去起 REPL；等回调真正跑时当前 buffer 已是 fff 的
+		-- 输入窗口（ft=fff_input），repl_command_for_filetype() 返回 nil，
+		-- conjure/client/javascript/stdio.lua:185 拼接 nil 报错。同一条路径也会让预览
+		-- python / lua / sql 文件时凭空拉起一个 REPL。
+		-- 护栏：只在普通文件 buffer（buftype 为空）里允许「加载即自动起 REPL」。
+		-- 注意不能在这里直接 require：本项目的 init 在所有插件进 rtp 之前跑（见
+		-- lua/boot/pack.lua 的 run_init），那时 conjure 还没在 rtp 里，require 会失败。
+		-- 用 package.preload 挂钩子，等 conjure 真正懒加载这个模块时再包一层。
+		for _, modname in ipairs({
+			"conjure.client.clojure.nrepl",
+			"conjure.client.elixir.stdio",
+			"conjure.client.fennel.nfnl",
+			"conjure.client.hy.stdio",
+			"conjure.client.janet.netrepl",
+			"conjure.client.javascript.stdio",
+			"conjure.client.julia.stdio",
+			"conjure.client.common-lisp.swank",
+			"conjure.client.php.psysh",
+			"conjure.client.picolisp.stdio",
+			"conjure.client.python.stdio",
+			"conjure.client.r.stdio",
+			"conjure.client.racket.stdio",
+			"conjure.client.ruby.stdio",
+			"conjure.client.rust.evcxr",
+			"conjure.client.scheme.stdio",
+			"conjure.client.sql.stdio",
+		}) do
+			package.preload[modname] = function()
+				package.preload[modname] = nil
+				-- require 在调用 preload 前会先往 package.loaded 塞一个 sentinel，
+				-- 不清掉的话下面这行 require 会被当成循环加载直接报错。
+				package.loaded[modname] = nil
+				local mod = require(modname)
+				if type(mod) == "table" and type(mod["on-load"]) == "function" then
+					local on_load = mod["on-load"]
+					mod["on-load"] = function(...)
+						if vim.bo.buftype ~= "" then
+							return nil
+						end
+						return on_load(...)
+					end
+				end
+				return mod
+			end
+		end
 	end,
 }

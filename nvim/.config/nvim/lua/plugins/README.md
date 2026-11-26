@@ -20,7 +20,7 @@
 | [`ui/`](ui/)         | 界面外壳：状态列、标签栏、侧栏、取景器、主题        | 24   |
 | [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 27   |
 | [`lang/`](lang/)     | 语言/文件类型相关：treesitter、markdown、拼写、中文 | 18   |
-| [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 24   |
+| [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 25   |
 
 ## ai/
 
@@ -28,7 +28,7 @@
 | -------------------------------------------- | ---------------------------- | --------------------------------------------- |
 | [ai/ask-agent.lua](ai/ask-agent.lua)         | huayue5201/ask-agent.nvim    | 把问题+代码锚点发给外部 agent（`<leader>aq`） |
 | [ai/codecompanion.lua](ai/codecompanion.lua) | olimorris/codecompanion.nvim | AI 聊天 / 内联改写（DeepSeek API）            |
-| [ai/minuet.lua](ai/minuet.lua)               | milanglacier/minuet-ai.nvim  | AI 行内补全（ghost text，DeepSeek FIM）       |
+| [ai/copilot.lua](ai/copilot.lua)             | zbirenbaum/copilot.lua       | AI 行内补全（ghost text，GitHub Copilot）     |
 
 ## lsp/
 
@@ -175,3 +175,4 @@
 | [tools/juan-logs.lua](tools/juan-logs.lua) | minigian/juan-logs.nvim | 大日志文件查看（>100MB） |
 | [tools/hexinspector.lua](tools/hexinspector.lua) | Punity122333/hexinspector.nvim | 数字进制 / 位模式查看 |
 | [tools/bitwise-visualizer.lua](tools/bitwise-visualizer.lua) | wellatleastitried/bitwise-visualizer.nvim | 位运算可视化 |
+| [tools/wayfinder.lua](tools/wayfinder.lua) | error311/wayfinder.nvim | 符号/引用/调用/测试关联探索（`<leader>sw`） |

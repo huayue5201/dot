@@ -350,7 +350,7 @@ end
 --     不碰 FileType。带文件参数启动时照样延后：等你敲出 :Neogit / <leader>db 时，首帧
 --     之后那几片（每片 ≤4ms）早就 setup 完了。
 --   deferred_ft   config 会给某个 filetype/buftype 装 buffer-local 的东西（obsidian 之于
---     markdown、crates 之于 Cargo.toml、minuet 之于插入模式补全、tiny-inline-diagnostic
+--     markdown、crates 之于 Cargo.toml、copilot 之于插入模式补全、tiny-inline-diagnostic
 --     之于诊断渲染）。`nvim foo.md` 的 FileType 在 VimEnter 之前就触发，延后等于插件对
 --     这个 buffer 没生效 —— 所以这一类只在「裸启动」或「本次要开的文件跟它无关」时延后。
 --     值写它必然影响的 filetype 列表，"*" = 任何 buffer 都要用（补全/诊断渲染），
@@ -401,7 +401,7 @@ local deferred_cmd = {
 local deferred_ft = {
 	["obsidian.nvim"] = { "markdown" }, -- markdown 的 buffer 选项 / 键位 / 命令
 	["crates.nvim"] = { "toml" }, -- Cargo.toml 才有意义
-	["minuet-ai.nvim"] = "*", -- 插入模式补全，任何 buffer 都可能触发
+	["copilot.lua"] = "*", -- 插入模式补全，任何 buffer 都可能触发
 	["tiny-inline-diagnostic.nvim"] = "*", -- buffer 诊断渲染
 	-- image.nvim 靠 buffer 内容/扩展名渲图（图片文件、markdown 里的图）：它排不在哪一类
 	-- 都要在首帧前就位，否则开局那张图不会渲染。代价只有 ~3ms。

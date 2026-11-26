@@ -7,7 +7,7 @@
 --
 -- 键位避让：<A-=> 已被 nvim-treesitter-textobjects 的参数交换占用，
 -- 所以「跟随模式」改用 <M-s>（sync，语义：所有光标同步移动）。
--- minuet 的 <A-a>/<A-n> 只在插入模式，和这里的普通/可视模式不冲突。
+-- copilot 的 <A-a>/<A-w> 只在插入模式，和这里的普通/可视模式不冲突。
 
 local M = {}
 

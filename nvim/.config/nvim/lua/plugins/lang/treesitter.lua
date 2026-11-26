@@ -73,6 +73,7 @@ return {
 			"javascript",
 			"typescript",
 			"bash",
+			"zsh",
 			"html",
 			"css",
 			"json",

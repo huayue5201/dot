@@ -18,7 +18,7 @@ return {
 				local ensure_installed = {
 					"codelldb",
 					"cortex-debug",
-					-- "copilot-language-server",
+					"copilot-language-server",
 					"delve",
 					-- "gofumpt",
 					-- "gopls",

@@ -167,18 +167,6 @@ return {
 						cmp.accept({ index = 10 })
 					end,
 				},
-				-- minuet（AI 行内补全）手动拉取：provider 已注册但不在 default sources，
-				-- 只有按 <A-y> 才请求，避免每次输入都打 LLM。
-				["<A-y>"] = {
-					function(cmp)
-						local ok, minuet = pcall(require, "minuet")
-						if not ok then
-							return false
-						end
-						return minuet.make_blink_map()(cmp)
-					end,
-					"fallback",
-				},
 			},
 			appearance = {
 				-- use_nvim_cmp_as_default 已废弃（tokyonight 原生支持 blink，无需回退）
@@ -231,15 +219,6 @@ return {
 					sqmeow = {
 						name = "Sqmeow",
 						module = "sqmeow.completion.blink",
-					},
-					-- AI 行内补全（minuet → DeepSeek FIM）。未列入 default sources，
-					-- 只由 <A-y> 手动触发；timeout_ms 需 >= minuet.request_timeout*1000。
-					minuet = {
-						name = "Minuet",
-						module = "minuet.blink",
-						async = true,
-						timeout_ms = 3000,
-						score_offset = 50,
 					},
 				},
 				transform_items = function(ctx, items)
