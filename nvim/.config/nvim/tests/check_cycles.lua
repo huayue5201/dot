@@ -26,7 +26,6 @@ local NAMESPACES = {
 	"fix",
 	"local",
 	"overseer",
-	"resession",
 	"vendor",
 }
 

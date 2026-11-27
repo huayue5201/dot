@@ -65,5 +65,47 @@ return {
 			is_server_enabled = is_server_enabled,
 			on_change = on_change,
 		})
+
+		local store = require("tab_workspace.store")
+
+		-- 会话键位：快照按 tab / 项目存，不再有「全局会话」概念
+		vim.keymap.set("n", "<leader>lss", function()
+			store.save_tab()
+		end, { desc = "会话: 保存当前项目" })
+		vim.keymap.set("n", "<leader>lst", function()
+			require("tab_workspace").save_session()
+		end, { desc = "会话: 保存全部工作空间" })
+		vim.keymap.set("n", "<leader>lsd", function()
+			require("tab_workspace").delete_session()
+		end, { desc = "会话: 删除已存工作空间" })
+
+		-- autosave（定时器 + VimLeavePre + 切 tab），不再需要归属校验：
+		-- 每个项目一个快照文件，跨项目写不会互相覆盖。
+		require("tab_workspace.session_guard").setup_autosave({ interval = 60, notify = false })
+
+		-- 恢复快照后：确保 todo2 已 setup，并补渲染当前 tab 的 buffer。
+		-- 恢复期间 eventignore 会吞掉 BufRead；tcd 又在 buffer 载入之后才生效，
+		-- 所以必须等 post_load（各 tab cwd 已就位）再渲染，否则 store 会绑到错的目录。
+		store.on_post_load(function()
+			vim.schedule(function()
+				local ok, todo2 = pcall(require, "todo2")
+				if not ok then
+					return
+				end
+				if not todo2.is_setup() then
+					pcall(todo2.setup, vim.g.todo2_config or {})
+				end
+				local ok_render, autocmds = pcall(require, "todo2.autocmds")
+				if not ok_render then
+					return
+				end
+				for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+					local buf = vim.api.nvim_win_get_buf(win)
+					if not vim.b[buf].todo2_rendered and vim.bo[buf].buftype == "" then
+						pcall(autocmds.render_buffer, buf)
+					end
+				end
+			end)
+		end)
 	end,
 }
