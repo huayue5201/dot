@@ -37,3 +37,5 @@ require("boot.keymaps") -- 加载按键映射
 require("feat.multicursor").setup() -- 多光标（内置 multicursor）：放置/搜索/对齐，见 lua/feat/multicursor.lua
 require("local.textdiff").setup() -- 本地小模块：选区文本对比（:Diff / 可视模式 D、gD，见 lua/local/textdiff.lua）
 require("fix").setup() -- 临时修复守卫：:FixStatus 看上游修好没（见 lua/fix/init.lua）
+-- 主题：必须放最后——各插件的 ColorScheme 钩子在 config 里注册，先激活就会漏掉首次事件
+require("feat.theme").setup() -- 恢复上次主题 / :Theme 切换（见 lua/feat/theme/）

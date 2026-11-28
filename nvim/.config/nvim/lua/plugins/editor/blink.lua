@@ -106,6 +106,10 @@ return {
 				-- 第一次 <Tab> 选第一项，再按往下走；<S-Tab> 往回走；<CR> 接受当前项。
 				-- 菜单没打开时 <Tab> 仍走 snippet 跳转 / 原生缩进，<CR> 交回 autopairs。
 				preset = "default",
+				-- <C-Space> 交给 rime 输入法开关（见 plugins/lang/rimel.lua），
+				-- 手动弹补全挪到 <M-Space>。
+				["<C-space>"] = false,
+				["<M-Space>"] = { "show", "fallback" },
 				["<CR>"] = { "accept", "fallback" },
 				["<Tab>"] = {
 					"select_next",
@@ -180,12 +184,19 @@ return {
 
 			sources = {
 				-- dap 必须列在这里（或 per_filetype）才会启用，否则 provider 是死配置
-				default = { "lsp", "path", "snippets", "buffer", "ripgrep", "dap", "cargo", "sqmeow" },
+				default = { "lsp", "path", "snippets", "buffer", "ripgrep", "dap", "cargo", "sqmeow", "rimel" },
 				-- lazydev 不会自动注册，必须显式列出（仅 lua 文件）
 				per_filetype = {
 					lua = { "lazydev", inherit_defaults = true },
 				},
 				providers = {
+					-- 中文候选：rimel.nvim（lua/plugins/lang/rimel.lua）
+					rimel = {
+						name = "Rime",
+						module = "rimel.source",
+						-- 中文开启时压过 lsp/buffer，避免候选被其他源挤下去
+						score_offset = 200,
+					},
 					ripgrep = {
 						module = "blink-ripgrep",
 						name = "Ripgrep",
@@ -319,9 +330,9 @@ return {
 			-- 非图标部分交给主题，只有来源名手工上色（对齐 cmp 的 CmpItemMenu）
 			vim.api.nvim_set_hl(0, "BlinkCmpSourceName", { fg = "#C792EA", italic = true })
 			vim.api.nvim_set_hl(0, "BlinkCmpKind", { fg = "#C5CDD9" })
-			-- 原 cmp 配置里的 Pmenu / PmenuSel：菜单浮窗通过 winhighlight 链到这两个组
-			vim.api.nvim_set_hl(0, "Pmenu", { fg = "#C5CDD9", bg = "#22252A" })
-			vim.api.nvim_set_hl(0, "PmenuSel", { fg = "NONE", bg = "#282C34" })
+			-- Pmenu / PmenuSel 交给主题：以前这里硬编码 cmp 的颜色，还会在 ColorScheme
+			-- 后重新写死，导致所有 link 到 Pmenu 的浮窗（补全菜单、ui-menu、wildmenu）
+			-- 永远不跟主题变。
 		end
 
 		set_cmp_highlights()

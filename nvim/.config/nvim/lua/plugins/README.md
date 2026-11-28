@@ -18,7 +18,7 @@
 | [`dap/`](dap/)       | 调试器与容器开发                                    | 10   |
 | [`git/`](git/)       | git 界面、diff、冲突、PR                            | 8    |
 | [`ui/`](ui/)         | 界面外壳：状态列、标签栏、侧栏、取景器、主题        | 24   |
-| [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 27   |
+| [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 28   |
 | [`lang/`](lang/)     | 语言/文件类型相关：treesitter、markdown、拼写、中文 | 18   |
 | [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 25   |
 
@@ -80,7 +80,7 @@
 
 | 文件 | 插件 | 用途 |
 | --- | --- | --- |
-| [ui/colorscheme.lua](ui/colorscheme.lua) | huayue5201/night-owl.nvim + bytebeast/kissaten.nvim | 主题（night-owl 为主） |
+| [ui/colorscheme.lua](ui/colorscheme.lua) | thesimonho/kanagawa-paper（neovim 分支），备用 night-owl/kissaten | 主题（kanagawa-paper 为主） |
 | [ui/statuscol.lua](ui/statuscol.lua) | luukvbaal/statuscol.nvim | 状态列：git/诊断/dap/书签各占一槽 |
 | [ui/bufferline.lua](ui/bufferline.lua) | huayue5201/bufferline.nvim | 顶部 buffer 标签栏 |
 | [ui/dropbar.lua](ui/dropbar.lua) | Bekaboo/dropbar.nvim | 面包屑导航 |
@@ -118,6 +118,7 @@
 | [editor/celeste_comment.lua](editor/celeste_comment.lua) | celeste3z/celeste_comment.nvim | 注释切换 |
 | [editor/yanky.lua](editor/yanky.lua) | gbprod/yanky.nvim | 剪贴板环（粘贴后可翻历史） |
 | [editor/smart-paste.lua](editor/smart-paste.lua) | nemanjamalesija/smart-paste.nvim | 粘贴自动对齐缩进 |
+| [editor/im-select.lua](editor/im-select.lua) | keaising/im-select.nvim | 按模式自动切输入法（插入中文 / 普通英文） |
 | [editor/text-case.lua](editor/text-case.lua) | johmsalas/text-case.nvim | 大小写 / 命名风格转换（`gau` 等） |
 | [editor/visimatch.lua](editor/visimatch.lua) | wurli/visimatch.nvim | 选区模式下高亮匹配项 |
 | [editor/vim-illuminate.lua](editor/vim-illuminate.lua) | RRethy/vim-illuminate | 光标下同类符号高亮 |
@@ -147,7 +148,7 @@
 | [lang/rustowl.lua](lang/rustowl.lua) | cordx56/rustowl | Rust 所有权 / 生命周期可视化 |
 | [lang/krut.lua](lang/krut.lua) | alexpasmantier/krust.nvim | Rust crate 依赖浮窗（`grk`） |
 | [lang/jieba.lua](lang/jieba.lua) | kkew3/jieba.vim | 中文分词（按词移动 / 删除） |
-| [lang/im-select.lua](lang/im-select.lua) | hughfenghen/fenghen-im-select.nvim | 进出 insert 自动切输入法 |
+| [lang/rimel.lua](lang/rimel.lua) | huayue5201/rimel.nvim（自研）+ huayue5201/rime-ls（fork） | 中文输入：Rime 候选直接进 blink 补全，`<C-Space>` 开/关；`<M-j>`/`<M-k>` 服务端翻页（buffer 不出现 `-`/`=`） |
 | [lang/dirtytalk.lua](lang/dirtytalk.lua) | psliwka/vim-dirtytalk | 代码词表（给 spell 用） |
 | [lang/nvim-translator.lua](lang/nvim-translator.lua) | huayue5201/nvim-translator | 翻译（本地 fork） |
 | [lang/markmap.lua](lang/markmap.lua) | Zeioth/markmap.nvim | Markdown → 思维导图 |
@@ -160,7 +161,6 @@
 
 | 文件 | 插件 | 用途 |
 | --- | --- | --- |
-| [tools/resession.lua](tools/resession.lua) | stevearc/resession.nvim | 会话保存 / 恢复（tab 工作区） |
 | [tools/genghis.lua](tools/genghis.lua) | chrisgrieser/nvim-genghis | 轻量文件操作（`<leader>F`） |
 | [tools/gentags.lua](tools/gentags.lua) | linrongbin16/gentags.nvim | 生成 / 更新 ctags |
 | [tools/overseer.lua](tools/overseer.lua) | stevearc/overseer.nvim | 任务运行器 |
