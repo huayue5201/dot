@@ -348,11 +348,12 @@ end
 --
 --   deferred_cmd  只由命令 / 界面触发（git 界面、调试、测试、AI 面板、附属 UI），config
 --     不碰 FileType。带文件参数启动时照样延后：等你敲出 :Neogit / <leader>db 时，首帧
---     之后那几片（每片 ≤4ms）早就 setup 完了。
+--     之后那几片（每片 ≤4ms）早就 setup 完了。copilot 也归这里：它只挂 InsertEnter /
+--     BufEnter 的 autocmd，而 setup 本身要同步跑一次 `node --version`（~100ms）。
 --   deferred_ft   config 会给某个 filetype/buftype 装 buffer-local 的东西（obsidian 之于
---     markdown、crates 之于 Cargo.toml、copilot 之于插入模式补全、tiny-inline-diagnostic
---     之于诊断渲染）。`nvim foo.md` 的 FileType 在 VimEnter 之前就触发，延后等于插件对
---     这个 buffer 没生效 —— 所以这一类只在「裸启动」或「本次要开的文件跟它无关」时延后。
+--     markdown、crates 之于 Cargo.toml、tiny-inline-diagnostic 之于诊断渲染）。`nvim foo.md`
+--     的 FileType 在 VimEnter 之前就触发，延后等于插件对这个 buffer 没生效 —— 所以这一类
+--     只在「裸启动」或「本次要开的文件跟它无关」时延后。
 --     值写它必然影响的 filetype 列表，"*" = 任何 buffer 都要用（补全/诊断渲染），
 --     带文件参数时这类一律 eager。filetype 用 vim.filetype.match 从命令行参数算，
 --     算不出来（目录、未知扩展名）就整张表面都当 eager，宁可慢一点也不能少 setup。
@@ -363,6 +364,10 @@ local deferred_cmd = {
 	-- AI：面板 / 对话都由命令或键位打开，不参与启动时的 buffer 处理
 	["codecompanion.nvim"] = true,
 	["ask-agent.nvim"] = true,
+	-- copilot 只在插入模式挂 autocmd（suggestion/init.lua 的 InsertEnter/BufEnter），
+	-- setup 里那 100ms 是同步跑 `node --version` 探测版本（copilot/lsp/nodejs.lua
+	-- 的 probe_node_version → vim.system():wait()），首帧前付完全没必要。
+	["copilot.lua"] = true,
 	-- 编辑动作：全局键位 + 命令
 	["treesj"] = true,
 	["nvim-hlslens"] = true,
@@ -395,13 +400,16 @@ local deferred_cmd = {
 	["overseer.nvim"] = true,
 	["fidget.nvim"] = true,
 	["nvim-translator"] = true,
+	-- 小工具：config 只注册键位/命令，键位在首帧后几毫秒就补上（都是低频键位）
+	["bitwise-visualizer.nvim"] = true,
+	["hexinspector.nvim"] = true,
+	["markmap.nvim"] = true,
 }
 
 -- 会碰 FileType / buffer 的：本次要开的文件命中它的 filetype 时必须先 setup 完
 local deferred_ft = {
 	["obsidian.nvim"] = { "markdown" }, -- markdown 的 buffer 选项 / 键位 / 命令
 	["crates.nvim"] = { "toml" }, -- Cargo.toml 才有意义
-	["copilot.lua"] = "*", -- 插入模式补全，任何 buffer 都可能触发
 	["tiny-inline-diagnostic.nvim"] = "*", -- buffer 诊断渲染
 	-- image.nvim 靠 buffer 内容/扩展名渲图（图片文件、markdown 里的图）：它排不在哪一类
 	-- 都要在首帧前就位，否则开局那张图不会渲染。代价只有 ~3ms。
@@ -543,6 +551,28 @@ local function enter_rtp(paths)
 	return true
 end
 
+--- 列出 dir 下的 .ext 文件（已排序）。
+--- nvim 启动时确实递归 source（`:runtime! plugin/**/*.{vim,lua}`），但带嵌套
+--- plugin 子目录的插件极少，而在 155 项 runtimepath / 76 个 plugin 目录上
+--- `**` 要 ~19ms，`vim.fs.dir` 走一遍只要 ~4ms。所以按目录读一次，遇到子目录
+--- 才退回递归 glob（结果集与排序和 glob 完全一致）。
+local function plugin_files(dir, ext)
+	local suffix = "." .. ext
+	local files, has_subdir = {}, false
+	for name, kind in vim.fs.dir(dir) do
+		if kind == "directory" then
+			has_subdir = true
+		elseif name:sub(-#suffix) == suffix and name:sub(1, 1) ~= "." then
+			files[#files + 1] = dir .. "/" .. name
+		end
+	end
+	if has_subdir then
+		return vim.fn.glob(dir .. "/**/*." .. ext, false, true)
+	end
+	table.sort(files)
+	return files
+end
+
 --- source 一个 plugin/ 或 after/plugin 目录下的全部文件（先 .vim 后 .lua，与 :packadd 顺序一致）。
 --- 目录不存在就直接返回：绝大多数插件没有 after/plugin，省掉两次 glob。
 local function source_dir(dir)
@@ -550,7 +580,7 @@ local function source_dir(dir)
 		return
 	end
 	for _, ext in ipairs({ "vim", "lua" }) do
-		for _, file in ipairs(vim.fn.glob(dir .. "/**/*." .. ext, false, true)) do
+		for _, file in ipairs(plugin_files(dir, ext)) do
 			local ok, err = pcall(vim.cmd.source, file)
 			if not ok then
 				fail("source %s 失败: %s", file, err)
@@ -1189,16 +1219,24 @@ local function main()
 		for name in pairs(deferred_cmd) do
 			postponed[name] = true
 		end
-		-- 带了文件时，deferred_ft 里只有「本次不会开这种 filetype」的才敢延后；
+		-- 裸启动（"all"）没有文件要开，除 "*" 外都可以延后；
+		-- 带了文件（"file"）时，只有「本次不会开这种 filetype」的才敢延后，
 		-- filetype 算不出来（fts == nil）就全都 eager。
 		local fts = mode == "file" and arg_filetypes() or nil
 		for name, spec_fts in pairs(deferred_ft) do
-			local needed = spec_fts == "*" or fts == nil
-			if not needed then
-				for _, ft in ipairs(spec_fts) do
-					if fts[ft] then
-						needed = true
-						break
+			local needed
+			if spec_fts == "*" then
+				needed = true
+			elseif mode == "all" then
+				needed = false
+			else
+				needed = fts == nil
+				if not needed then
+					for _, ft in ipairs(spec_fts) do
+						if fts[ft] then
+							needed = true
+							break
+						end
 					end
 				end
 			end
