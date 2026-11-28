@@ -1,5 +1,5 @@
 -- https://github.com/huayue5201/tab-workspace.nvim
--- 一个 tab 一个工作区：buffer 归属、cwd、多根、LSP 生命周期、本地配置、会话。
+-- 一个 tab 一个项目，工作空间是项目的分组：buffer 归属、cwd、多根、LSP 生命周期、本地配置、快照。
 -- 插件本身不认识本仓库的 bufferline / lsp_ext，二者的差异都由这里的回调提供。
 
 return {
@@ -71,7 +71,7 @@ return {
 		-- 会话键位：快照按 tab / 项目存，不再有「全局会话」概念
 		vim.keymap.set("n", "<leader>lss", function()
 			store.save_tab()
-		end, { desc = "会话: 保存当前项目" })
+		end, { desc = "快照: 保存当前项目" })
 		vim.keymap.set("n", "<leader>lst", function()
 			require("tab_workspace").save_session()
 		end, { desc = "会话: 保存全部工作空间" })

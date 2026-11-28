@@ -181,7 +181,7 @@ end, { desc = "Toggle line wrap" })
 -- 🏷 Tab operaions
 vim.keymap.set("n", "<leader>ltn", "<cmd>$tabnew<cr>", {
 	silent = true,
-	desc = "Tab: 新建（不设根目录，工作区版见 <leader>lwn）",
+	desc = "Tab: 新建（不设根目录，工作空间版见 <leader>lwn）",
 })
 vim.keymap.set("n", "<leader>lth", ":-tabmove<CR>", {
 	silent = true,
@@ -194,45 +194,50 @@ vim.keymap.set("n", "<leader>ltl", ":+tabmove<CR>", {
 
 vim.keymap.set("n", "<leader>ltq", "<cmd>tabclose<cr>", {
 	silent = true,
-	desc = "Tab: 关闭（不保存会话，工作区版见 <leader>lwq）",
+	desc = "Tab: 关闭（快照会自动存，工作空间版见 <leader>lwq）",
 })
 vim.keymap.set("n", "<leader>lws", function()
 	require("tab_workspace").prompt_root()
-end, { silent = true, desc = "Tab: 设置工作区根目录" })
+end, { silent = true, desc = "工作空间: 设置本 tab 的项目根目录" })
 vim.keymap.set("n", "<leader>lwn", function()
 	require("tab_workspace").new_workspace()
-end, { silent = true, desc = "工作区: 新建（保存会话 + 新 tab + 设置根目录）" })
+end, { silent = true, desc = "工作空间: 新建（新 tab + 设根；已在的项目直接跳转）" })
 vim.keymap.set("n", "<leader>lwq", function()
 	require("tab_workspace").close_workspace()
-end, { silent = true, desc = "工作区: 关闭（保存会话 + 关闭 tab）" })
+end, { silent = true, desc = "工作空间: 关闭（先存快照，再关掉它的所有 tab）" })
 vim.keymap.set("n", "<leader>ltp", function()
 	require("tab_workspace").alternate()
 end, { silent = true, desc = "Tab: 切换到上一个（alternate）" })
 vim.keymap.set("n", "<leader>lwe", function()
 	require("tab_workspace").edit_local_settings()
-end, { silent = true, desc = "工作区: 编辑本地配置 (.nvim.lua)" })
+end, { silent = true, desc = "工作空间: 编辑本地配置 (.nvim.lua)" })
 vim.keymap.set("n", "<leader>lwr", function()
 	require("tab_workspace").rename_workspace()
-end, { silent = true, desc = "工作区: 重命名（留空回车 = 恢复默认）" })
+end, { silent = true, desc = "工作空间: 重命名（留空回车 = 恢复默认）" })
 vim.keymap.set("n", "<leader>lwl", function()
 	require("tab_workspace").picker({ select = require("ui.picker").select })
-end, { silent = true, desc = "工作区: 列表/切换（打开中 + 已保存 + 新目录）" })
+end, { silent = true, desc = "工作空间: 列表/切换（打开中 + 已保存 + 新建/加项目）" })
 vim.keymap.set("n", "<leader>lw+", function()
 	require("tab_workspace").attach_root()
-end, { silent = true, desc = "工作区: 附加辅助根（多根，cwd 仍是主根）" })
+end, { silent = true, desc = "工作空间: 附加辅助根（多根，cwd 仍是主根）" })
 vim.keymap.set("n", "<leader>lw-", function()
 	require("tab_workspace").detach_root()
-end, { silent = true, desc = "工作区: 移除辅助根" })
+end, { silent = true, desc = "工作空间: 移除辅助根" })
 vim.keymap.set("n", "<leader>lwt", function()
 	require("tab_workspace").workspace_tree()
-end, { silent = true, desc = "工作区: 多根树（主根 + 辅助根）" })
+end, { silent = true, desc = "工作空间: 多根树（主根 + 辅助根）" })
 vim.keymap.set("n", "<leader>lwb", function()
 	require("tab_workspace").root_back()
-end, { silent = true, desc = "工作区: 根目录回到上一个（并锁定）" })
+end, { silent = true, desc = "工作空间: 根目录回到上一个（并锁定）" })
 vim.keymap.set("n", "<leader>lwR", function()
 	require("tab_workspace").root_unpin()
-end, { silent = true, desc = "工作区: 解除根目录锁定（恢复自动跟随）" })
+end, { silent = true, desc = "工作空间: 解除根目录锁定（恢复自动跟随）" })
 vim.keymap.set("n", "<leader>lto", "<cmd>tabonly<cr>", { silent = true, desc = "Tab: 关闭其他 tab" })
+
+-- 🎨 主题：:Theme 列表 / 直接切，记忆文件在 stdpath("state")/theme.json（见 lua/feat/theme/）
+vim.keymap.set("n", "<leader>uT", function()
+	require("feat.theme").pick()
+end, { silent = true, desc = "Theme: 选择配色主题" })
 
 -- 🌐 Upstream 状态（feat.fork_upstream，属于 <leader>h git 分组）
 vim.keymap.set(
