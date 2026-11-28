@@ -66,18 +66,9 @@ return {
 			on_change = on_change,
 		})
 
+		-- 快照全自动（切 tab / 定时 / 退出 / 结构化动作都会写），不再占用键位；
+		-- 手动入口保留为命令：:TabWorkspace save|delete
 		local store = require("tab_workspace.store")
-
-		-- 会话键位：快照按 tab / 项目存，不再有「全局会话」概念
-		vim.keymap.set("n", "<leader>lss", function()
-			store.save_tab()
-		end, { desc = "快照: 保存当前项目" })
-		vim.keymap.set("n", "<leader>lst", function()
-			require("tab_workspace").save_session()
-		end, { desc = "会话: 保存全部工作空间" })
-		vim.keymap.set("n", "<leader>lsd", function()
-			require("tab_workspace").delete_session()
-		end, { desc = "会话: 删除已存工作空间" })
 
 		-- autosave（定时器 + VimLeavePre + 切 tab），不再需要归属校验：
 		-- 每个项目一个快照文件，跨项目写不会互相覆盖。

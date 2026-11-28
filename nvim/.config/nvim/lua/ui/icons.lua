@@ -14,7 +14,7 @@ local M = {}
 M.icon = {
 	-- 工作区锚点（每个 tab = 一个工作区）
 	ws = "󱌖", -- nf-md-folder U+F024B 工作区根目录
-	ws_lock = "󰌾", -- nf-md-lock U+F033E 根目录被手动锁定（<leader>lws）
+	ws_lock = "󰌾", -- nf-md-lock U+F033E 根目录被手动锁定（<leader>lwp）
 
 	-- 保存状态：同一个点，靠高亮区分脏/净（SaveDotDirty / SaveDotClean）
 	save_dot = "", -- nf-md-circle-small U+F245

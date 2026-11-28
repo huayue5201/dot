@@ -56,7 +56,6 @@ return {
 			{ "<leader>dv", group = "DAP 视图 / REPL" },
 			{ "<leader>lt", group = "标签页" },
 			{ "<leader>lw", group = "工作空间 / 项目" },
-			{ "<leader>ls", group = "快照 (snapshot)" },
 			{ "<leader>ma", group = "归档任务" },
 			{ "<leader>mf", group = "TODO 文件" },
 			{ "<leader>mg", group = "锚点 / Git" },

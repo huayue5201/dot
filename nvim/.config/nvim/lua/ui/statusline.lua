@@ -263,7 +263,7 @@ local function workspace()
 		-- 只高亮图标，名字用普通文本（避免整段彩色块）
 		local parts = { string.format("%%#StlWs%d#%s%%* %s", ws_slot(dir), ICONS.ws, name) }
 
-		-- 已锁定（<leader>lws 显式设根 / <leader>lwr 回退）：自动跟随不再改它
+		-- 已锁定（<leader>lwp 显式锁定）：自动跟随不再改它
 		if ws.root_pinned(tab) then
 			table.insert(parts, "%#StlSep#" .. ICONS.ws_lock .. "%*")
 		end
