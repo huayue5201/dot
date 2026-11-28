@@ -208,8 +208,9 @@ end, { silent = true, desc = "工作空间: 移除辅助根" })
 vim.keymap.set("n", "<leader>lwq", function()
 	require("tab_workspace").close_workspace()
 end, { silent = true, desc = "工作空间: 关闭（先存快照，再关掉它的所有 tab）" })
+-- 不注入 select：tab_workspace 默认用 vim.ui.select，也就是 ui-menu.nvim 的浮窗菜单
 vim.keymap.set("n", "<leader>lwl", function()
-	require("tab_workspace").picker({ select = require("ui.picker").select })
+	require("tab_workspace").picker()
 end, { silent = true, desc = "工作空间: 列表 / 切换 / 新建 / 加项目 / 改名 / 删除" })
 vim.keymap.set("n", "<leader>lto", "<cmd>tabonly<cr>", { silent = true, desc = "Tab: 关闭其他 tab" })
 
