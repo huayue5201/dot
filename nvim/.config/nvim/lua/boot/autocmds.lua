@@ -60,7 +60,7 @@ vim.api.nvim_create_autocmd("BufEnter", {
 	end,
 })
 
--- 拼写词典的 .add → .add.spl 同步见 lua/feat/spell/init.lua（FocusGained / VimLeavePre）
+-- 拼写词典的 .add → .add.spl 同步见 lua/feat/spell/init.lua（启动时 sync_all，其余用 :SpellSync）
 
 -- Scale windows with the screen, which Nvim only offers as `wincmd =`.
 

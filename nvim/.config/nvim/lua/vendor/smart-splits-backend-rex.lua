@@ -4,7 +4,7 @@
 -- 协议：smart-splits.nvim 仓库的 PROTOCOL.md。参照同目录
 -- vendor/smart-splits-backend-herdr.lua 的结构写。
 --
--- 由 lua/plugins/ui/smart-splits.lua 里的
+-- 由 lua/plugins/editor/smart-splits.lua 里的
 --   mux = { backend = { "vendor.smart-splits-backend-rex" } }
 -- 按模块名加载。
 --
@@ -26,11 +26,6 @@ local function rex_bin()
 		return dir .. "/rex"
 	end
 	return "rex"
-end
-
-local function session_id()
-	local id = vim.env.REX_SESSION
-	return (id ~= nil and id ~= "") and id or nil
 end
 
 local function block_id()
@@ -58,6 +53,35 @@ local function exec_json(args)
 		return nil
 	end
 	return decoded
+end
+
+--- 会话 ID：优先 REX_SESSION；缺失时（实测部分 Rex block 只导出 REX_BLOCK/REX_SERVER）
+--- 用 REX_BLOCK 反查一次并缓存，之后不再 shell out。
+local cached_session
+local session_probed = false
+
+---@return string|nil
+local function session_id()
+	local id = vim.env.REX_SESSION
+	if id ~= nil and id ~= "" then
+		return id
+	end
+	if cached_session ~= nil then
+		return cached_session
+	end
+	if session_probed then
+		return nil
+	end
+	session_probed = true
+	local bid = block_id()
+	if bid == nil then
+		return nil
+	end
+	local inspected = exec_json({ "block", "inspect", "--json", bid })
+	if type(inspected) == "table" and type(inspected.session_id) == "string" and inspected.session_id ~= "" then
+		cached_session = inspected.session_id
+	end
+	return cached_session
 end
 
 --- 调用一个带 session_id 的服务端方法。
@@ -194,11 +218,10 @@ local M = {
 	protocol_version = "3.0.0",
 }
 
---- 协议要求：便宜、无副作用、不 shell out。
---- 只认具体值：外部遗留的 REX_SESSION="" 会被继承下来，而 Neovim 的 vim.env
---- 连空串都读成 nil，所以靠 `~= nil` 判空就行。
+--- 协议要求：便宜、无副作用、不 shell out。只认 env（REX_BLOCK）。
+--- 会话 ID 可能要从 REX_BLOCK 反查（见 session_id），但那只发生在实际操作时。
 function M.detect()
-	return session_id() ~= nil and block_id() ~= nil and vim.fn.executable(rex_bin()) == 1
+	return block_id() ~= nil and vim.fn.executable(rex_bin()) == 1
 end
 
 ---@param direction "left"|"right"|"up"|"down"
@@ -240,7 +263,9 @@ function M.move(direction, opts)
 	if after_win == nil then
 		return false
 	end
-	return after_win.focused_block_id ~= before_focus
+	-- 基准必须是「自己」：上面可能刚把焦点拉回本 block，拿拉之前的
+	-- focused_block_id 比较会把「聚焦自己」误判成「跨到了相邻 pane」。
+	return after_win.focused_block_id ~= self_id
 end
 
 ---@param direction "left"|"right"|"up"|"down"
@@ -347,9 +372,12 @@ end
 function M.health()
 	local sid = session_id()
 	if sid ~= nil then
-		vim.health.ok(("REX_SESSION=%s; running inside Rex"):format(sid))
+		local from_env = (vim.env.REX_SESSION or "") ~= ""
+		vim.health.ok(
+			(from_env and "REX_SESSION=%s; running inside Rex" or "session %s derived from REX_BLOCK"):format(sid)
+		)
 	else
-		vim.health.info("REX_SESSION is not set; not running inside Rex")
+		vim.health.info("REX_SESSION is not set and the session could not be derived from REX_BLOCK")
 	end
 	if block_id() ~= nil then
 		vim.health.ok(("REX_BLOCK=%s"):format(block_id()))

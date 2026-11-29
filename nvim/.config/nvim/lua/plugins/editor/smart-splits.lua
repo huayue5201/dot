@@ -25,9 +25,12 @@ return {
 				-- 顺序即嵌套优先级：herdr 跑在 Rex 的 block 里时，最内层是 herdr。
 				-- 跨 pane resize 的「格数 → 比例」换算已收进各自后端内部。
 				-- 只用 Rex（Ghostty 适配器已移除，Ghostty 上游也不再更新）。
+				-- 注意：Rex 并不总是导出 REX_SESSION（实测某些 block 只有
+				-- REX_BLOCK/REX_SERVER），所以这里用 REX_BLOCK 判断，
+				-- 会话 ID 由后端自己从 block 反查。
 				backend = function()
 					local list = { "vendor.smart-splits-backend-herdr" }
-					if (vim.env.REX_SESSION or "") ~= "" then
+					if (vim.env.REX_BLOCK or "") ~= "" then
 						list[#list + 1] = "vendor.smart-splits-backend-rex"
 					end
 					return list

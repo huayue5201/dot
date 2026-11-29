@@ -454,7 +454,7 @@ local function present(lines)
 	return shown, { wrap = M.config.wrap ~= false, conceallevel = 2 }
 end
 
----诊断/hover 的内容签名。spell 等来源会反复 vim.diagnostic.set 同一批诊断，
+---诊断/hover 的内容签名。LSP 多个 client 会反复推送同一批诊断，
 ---DiagnosticChanged 随之高频触发；每次 render 都是 close + reopen（窗口换 id、
 ---按 mouse 重新定位），内容没变就是纯闪烁，所以先比对签名。
 local function signature(diags, hover)
@@ -980,7 +980,7 @@ function M.setup()
 			if sig == state.sig then
 				return
 			end
-			-- 诊断经常成批到达（spell 分片 / LSP 多个 client），50ms 内合并成一次重绘
+			-- 诊断经常成批到达（LSP 多个 client），50ms 内合并成一次重绘
 			state.refresh_seq = state.refresh_seq + 1
 			local seq = state.refresh_seq
 			vim.defer_fn(function()

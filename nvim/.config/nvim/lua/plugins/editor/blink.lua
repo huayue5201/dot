@@ -237,7 +237,9 @@ return {
 					-- ctx.cursor[2] 是 0-based 字节列，而 LSP 的 character 是 UTF-16 code unit
 					local _, col = vim.str_utfindex(ctx.line, ctx.cursor[2])
 					for _, item in ipairs(items) do
-						if item.textEdit then
+						-- rimel 在 cmdline 下给的是字节偏移（已经是 blink 要的下标），
+						-- 这里按 UTF-16 列去 clamp 反而会把它截短，跳过。
+						if item.textEdit and not (item.source_id == "rimel" and ctx.mode == "cmdline") then
 							if item.textEdit.range then
 								local range_end = item.textEdit.range["end"]
 								if range_end.line == line and range_end.character > col then
@@ -262,7 +264,7 @@ return {
 					["<Left>"] = false,
 					["<Right>"] = false,
 				},
-				sources = { "buffer", "cmdline" },
+				sources = { "buffer", "cmdline", "rimel" },
 				completion = {
 					trigger = {
 						show_on_blocked_trigger_characters = {},

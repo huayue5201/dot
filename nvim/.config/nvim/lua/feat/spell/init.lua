@@ -1,10 +1,10 @@
--- 拼写检查：词典分层 / 文本 buffer 原生高亮 / 代码注释诊断 / 建议 picker
+-- 拼写检查：词典分层 / 文本 buffer 原生高亮 / 代码注释诊断
 --
 -- 分层（见各子模块顶部的「为什么」）：
 --   dict.lua    词典：个人词 + 项目词（.nvim-spell/，可提交），add→spl 同步
---   diag.lua    找错：treesitter 的 @spell/@nospell 区间 → vim.spell.check → diagnostics
---   suggest.lua 建议：z= 换成 picker（上下文/预览/全部替换/撤回），建议永远懒算
---   words.lua   项目技术词候选（从代码里统计高频子词，收进词典）
+--   diag.lua    找错：treesitter 的 @spell/@nospell 区间 → vim.spell.check → extmark 红线
+--
+-- 建议走原生 `z=`：`spellsuggest()` 约 30ms/次，只在按下时算一次，够用。
 --
 -- 两个关键点：
 --   1. `cjk` 是 vim 内置的 «东亚洲字符不标红» 支持（:h spell-cjk），中文注释能忍全靠它；
@@ -14,22 +14,20 @@
 --      spellfile#WritableSpellDir()，Neovim 里没有这个函数，跑起来是 E117）。
 --
 -- 性能取舍（实测）：`vim.spell.check()` 约 0.3ms/行，可以随时跑；
--- `spellsuggest()` 约 30ms/次，只能按需算 —— 所以「找错」和「给建议」是两套路径。
--- 当年 spellwand.nvim 卡 2s 就是因为它把两者绑在了每个错词上。
+-- `spellsuggest()` 约 30ms/次，绝不能绑到每个错词上（当年 spellwand.nvim 卡 2s 就是这么来的）。
 
 local M = {}
 
 local dict = require("feat.spell.dict")
 local diag = require("feat.spell.diag")
-local suggest = require("feat.spell.suggest")
-local words = require("feat.spell.words")
 local picker = require("ui.picker")
 
 local SPELL_DIR = vim.fn.stdpath("config") .. "/spell"
 local PROGRAMMING = "programming"
 -- 超过这个行数不自动开原生高亮（整屏重绘时要按行检查）。
 -- 不用字节数：中文一字 3 字节，按字节卡会把中文文档误伤成 5 万字就关。
-local AUTO_MAX_LINES = 20000
+-- 与 diag.MAX_LINES 同一个阈值：再大就连 extmark 那条路径也不跑了。
+local AUTO_MAX_LINES = diag.MAX_LINES
 
 -- 自动开 spell 的 filetype：写文档/提交信息才有意义
 local TEXT_FT = {
@@ -123,42 +121,30 @@ function M.build(dir)
 	end
 end
 
---- 手动开关（<leader>zw）。手动开的不会被切到代码 buffer 时自动关掉
-function M.toggle()
-	local buf = vim.api.nvim_get_current_buf()
-	dict.attach(buf)
-	vim.bo[buf].spelllang = M.spelllang()
-	vim.wo.spell = not vim.wo.spell
-	vim.w.spell_auto = vim.wo.spell
-	if vim.wo.spell then
-		diag.update(buf)
-	else
-		diag.schedule(buf, 0)
-	end
-	vim.notify("拼写检查: " .. (vim.wo.spell and "开" or "关"), vim.log.levels.INFO)
-end
-
---- 收词前先确认它确实「不合法」——`<leader>za`/`zG` 取的是光标下的词，
+--- 收词前先确认它确实「不合法」——`:SpellAll`/`zG` 取的是光标下的词，
 --- 在 `this` 上按下去就把 this 收进词表了（还写进了可提交的项目词表）
+--- 校验/小写/写盘统一在 `dict.add_checked` 里，这里只管提示。
 --- @param word string
 --- @param scope "project"|"global"
 --- @param buf integer
 --- @return boolean added
 local function add_word(word, scope, buf)
-	if not word or word == "" then
+	local added, file, actual, reason = dict.add_checked(word, scope, buf)
+	if not added then
+		if reason == "empty" then
+			vim.notify("光标下没有单词", vim.log.levels.WARN)
+		elseif reason == "valid" then
+			vim.notify(("%s 已经是合法单词"):format(word), vim.log.levels.INFO)
+		elseif reason == "exists" then
+			vim.notify(("%s 已在词典里\n%s"):format(word, file), vim.log.levels.INFO)
+		end
 		return false
 	end
-	local ok, res = pcall(vim.spell.check, word)
-	if ok and (#res == 0 or (res[1][2] ~= "bad" and res[1][2] ~= "rare")) then
-		vim.notify(("%s 已经是合法单词"):format(word), vim.log.levels.INFO)
-		return false
-	end
-	local added, file = dict.add(word, scope, buf)
-	if added then
-		vim.notify(("%s → %s"):format(word, file), vim.log.levels.INFO)
-		diag.update(buf)
-	end
-	return added
+	diag.update(buf)
+	local where = actual == "project" and "项目词典" or "个人词典"
+	local note = (scope == "project" and actual == "global") and "（没有项目根，已收进个人词典）" or ""
+	vim.notify(("%s → %s%s\n%s"):format(word, where, note, file), vim.log.levels.INFO)
+	return true
 end
 
 ----------------------------------------------------------------------
@@ -182,7 +168,7 @@ function M.all()
 		return
 	end
 
-	-- 按词聚合：同一个错词改一次能修全部，所以列表按「词」而不是按「出现处」
+	-- 按词聚合：先看有多少种错词，而不是一屏重复条目
 	local order, by_word = {}, {}
 	for _, h in ipairs(hits) do
 		local key = h.word:lower()
@@ -202,20 +188,6 @@ function M.all()
 			return ("%3d× %s"):format(it.count, it.word)
 		end,
 		actions = {
-			{
-				key = "<C-r>",
-				desc = "全部替换(用首个建议)",
-				fn = function(it, ctx)
-					ctx.close()
-					local ok, sugs = pcall(vim.fn.spellsuggest, it.word, 12)
-					if not ok or #sugs == 0 then
-						vim.notify(("没有 %s 的建议"):format(it.word), vim.log.levels.INFO)
-						return
-					end
-					local n = suggest.replace_all(buf, it.word, sugs[1])
-					vim.notify(("替换 %d 处: %s → %s"):format(n, it.word, sugs[1]), vim.log.levels.INFO)
-				end,
-			},
 			{
 				key = "<C-q>",
 				desc = "送进 quickfix",
@@ -255,77 +227,13 @@ function M.all()
 				desc = "本次忽略",
 				fn = function(it, ctx)
 					ctx.close()
-					pcall(vim.cmd, "silent! spellgood " .. vim.fn.fnameescape(it.word))
+					dict.ignore_in_session(it.word, true, buf)
 					diag.update(buf)
 				end,
 			},
 		},
 		on_choose = function(it)
 			jump_to(buf, it.first)
-			-- 跳到第一个出现处再开建议 picker，一次把「看上下文 + 选词」走完
-			vim.schedule(function()
-				suggest.pick()
-			end)
-		end,
-	})
-end
-
-----------------------------------------------------------------------
--- :SpellWords —— 看看自己收过哪些词（add 文件只增不减是要出事的）
-----------------------------------------------------------------------
-
-function M.list()
-	local buf = vim.api.nvim_get_current_buf()
-	local items = {}
-	local function collect(file, scope)
-		if not file or vim.fn.filereadable(file) == 0 then
-			return
-		end
-		for _, line in ipairs(vim.fn.readfile(file)) do
-			local w = vim.trim(line)
-			if w ~= "" then
-				items[#items + 1] = {
-					word = w,
-					scope = scope,
-					file = file,
-					path = vim.fn.fnamemodify(file, ":~:."),
-				}
-			end
-		end
-	end
-	collect(dict.project_file(buf), "project")
-	collect(dict.GLOBAL, "global")
-	if #items == 0 then
-		vim.notify("还没有任何自定义词", vim.log.levels.INFO)
-		return
-	end
-	table.sort(items, function(a, b)
-		return a.word:lower() < b.word:lower()
-	end)
-
-	picker.pick({
-		title = "拼写词典",
-		items = items,
-		text = function(it)
-			return ("%-24s %s"):format(it.word, it.scope == "project" and "[项目]" or "[个人]")
-		end,
-		actions = {
-			{
-				key = "<C-d>",
-				desc = "删除该词",
-				fn = function(it, ctx)
-					local ok = dict.remove(it.word, it.file)
-					ctx.close()
-					if ok then
-						vim.notify(("已删除 %s"):format(it.word), vim.log.levels.INFO)
-						diag.update(buf)
-					end
-				end,
-			},
-		},
-		on_choose = function(it)
-			vim.cmd("edit " .. vim.fn.fnameescape(it.file))
-			vim.fn.search("^" .. vim.fn.escape(it.word, "\\/.*$^~[]") .. "$", "w")
 		end,
 	})
 end
@@ -337,7 +245,8 @@ end
 local group = vim.api.nvim_create_augroup("Spell", { clear = true })
 
 function M.setup()
-	vim.opt.spellsuggest = "best,9"
+	-- 原生 z= 的建议条数上限（第二项）。spellsuggest 约 30ms/次，只在按下时算
+	vim.opt.spellsuggest = "best,12"
 	vim.opt.spelllang = M.spelllang()
 	vim.opt.spellfile = dict.GLOBAL
 	vim.fn.mkdir(SPELL_DIR, "p")
@@ -345,43 +254,48 @@ function M.setup()
 		vim.fn.writefile(SEED_WORDS, dict.GLOBAL)
 	end
 	-- 启动时补上「上次退出前没来得及重建」的 .add.spl：
-	-- zg 在当前会话里是立刻生效的（进内存词表），只在重启后才依赖 .spl，
-	-- 所以重建时机可以散在 setup / FocusGained / VimLeavePre，都过 mtime 检查。
+	-- zg 在当前会话里立刻生效（进内存词表），重启后才依赖 .spl；
+	-- 外部手改了 add 文件的话，用 :SpellSync 手动重建。
 	dict.sync_all()
 
-	vim.api.nvim_create_autocmd("FileType", {
-		group = group,
-		pattern = vim.tbl_keys(TEXT_FT),
-		callback = function()
-			dict.attach(0)
-			vim.bo.spelllang = M.spelllang()
-			-- camel：只在文档里拆驼峰（DynamicConfig → Dynamic + Config），代码里拆了反而更吵
-			vim.bo.spelloptions = "camel"
-			-- 大文件不自动开：原生高亮是整屏重绘时按行检查的
-			if vim.api.nvim_buf_line_count(0) <= AUTO_MAX_LINES then
-				vim.wo.spell = true
-				vim.w.spell_auto = true
-			end
-			diag.update(0)
-		end,
-	})
+	-- 全自动开关：文本类 buffer 用原生高亮（只查可见行），代码 buffer 用 extmark
+	-- 红线查注释。'spell' 是窗口局部选项（:split 会继承、:b 不会重算），所以
+	-- 每次 FileType / 进窗口都按 buffer 的 filetype 重算一次，不依赖手动开关。
+	local function apply_spell(buf)
+		local want = TEXT_FT[vim.bo[buf].filetype] == true and vim.api.nvim_buf_line_count(buf) <= AUTO_MAX_LINES
+		if vim.wo.spell ~= want then
+			vim.wo.spell = want
+		end
+	end
 
-	-- 切到代码 buffer：关掉（自动开的）原生高亮，改成注释区的 diagnostics
 	vim.api.nvim_create_autocmd("FileType", {
 		group = group,
-		pattern = "*",
-		callback = function()
-			local buf = vim.api.nvim_get_current_buf()
+		callback = function(args)
+			local buf = args.buf
 			if vim.bo[buf].buftype ~= "" then
 				return
-			end
-			if vim.w.spell_auto and not TEXT_FT[vim.bo[buf].filetype] then
-				vim.wo.spell = false
-				vim.w.spell_auto = nil
 			end
 			-- 代码 buffer 也挂上词典：这样 z= / :SpellAll 里也能用项目词
 			dict.attach(buf)
 			vim.bo[buf].spelllang = M.spelllang()
+			if TEXT_FT[vim.bo[buf].filetype] then
+				-- camel：只在文档里拆驼峰（DynamicConfig → Dynamic + Config），代码里拆了反而更吵
+				vim.bo[buf].spelloptions = "camel"
+			end
+			apply_spell(buf)
+			diag.update(buf)
+		end,
+	})
+
+	vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
+		group = group,
+		callback = function(args)
+			local buf = args.buf
+			if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then
+				return
+			end
+			apply_spell(buf)
+			-- 隐藏 buffer 没有窗口可问 'spell'，只有进窗口时才值得重画
 			diag.schedule(buf)
 		end,
 	})
@@ -396,6 +310,16 @@ function M.setup()
 		end,
 	})
 
+	-- 手动 :set spell / :set nospell（或别的模块改窗口选项）后立刻二选一，
+	-- 否则会有一段时间原生高亮和 extmark 同时画同一条线
+	vim.api.nvim_create_autocmd("OptionSet", {
+		group = group,
+		pattern = "spell",
+		callback = function()
+			diag.schedule(0)
+		end,
+	})
+
 	vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
 		group = group,
 		callback = function(args)
@@ -403,25 +327,7 @@ function M.setup()
 		end,
 	})
 
-	vim.api.nvim_create_autocmd("FocusGained", {
-		group = group,
-		callback = function()
-			dict.sync_all()
-		end,
-	})
-
-	vim.api.nvim_create_autocmd("VimLeavePre", {
-		group = group,
-		callback = function()
-			dict.sync_all()
-		end,
-	})
-
 	vim.api.nvim_create_user_command("SpellAll", M.all, { desc = "列出本 buffer 的拼写问题" })
-	vim.api.nvim_create_user_command("SpellWords", M.list, { desc = "查看/删除自定义词典" })
-	vim.api.nvim_create_user_command("SpellPromote", function()
-		require("feat.spell.words").promote()
-	end, { desc = "从项目代码里挑技术词收进词典" })
 	vim.api.nvim_create_user_command("SpellSync", function()
 		dict.sync(dict.GLOBAL, true)
 		local proj = dict.project_file(0)
@@ -439,23 +345,29 @@ function M.setup()
 		add_word(word, scope, 0)
 	end, { nargs = "?", bang = true, desc = "收词（默认项目词典，! 收个人词典）" })
 
-	vim.keymap.set("n", "<leader>zw", M.toggle, { desc = "拼写检查开关" })
-	vim.keymap.set("n", "z=", suggest.pick, { desc = "拼写建议（picker）" })
+	-- 覆盖原生 zg：它直接往 spellfile 追加，不校验、不小写，会和 dict.add 写出两种格式
+	vim.keymap.set("n", "zg", function()
+		add_word(vim.fn.expand("<cword>"), "project", 0)
+	end, { desc = "收词进项目词典" })
 	vim.keymap.set("n", "zG", function()
 		add_word(vim.fn.expand("<cword>"), "global", 0)
 	end, { desc = "收词进个人词典" })
-	vim.keymap.set("n", "<leader>za", M.all, { desc = "拼写问题列表" })
-	vim.keymap.set("n", "<leader>zl", M.list, { desc = "拼写词典" })
-	vim.keymap.set("n", "<leader>zp", function()
-		words.promote()
-	end, { desc = "技术词候选" })
-	vim.keymap.set("n", "<leader>zu", suggest.undo, { desc = "撤回上次拼写替换" })
-	vim.keymap.set("n", "<leader>z?", suggest.hover, { desc = "浮窗看建议" })
+	-- 原生 zw 会往 spellfile 追加 "#word"：项目词典还不存在时直接
+	-- E484: Can't open file；光标不在词上时则是 E349。改为只影响本次会话。
+	vim.keymap.set("n", "zw", function()
+		local word = vim.fn.expand("<cword>")
+		if word == "" then
+			return vim.notify("光标下没有单词", vim.log.levels.WARN)
+		end
+		dict.ignore_in_session(word, false, 0)
+		diag.update(0)
+		vim.notify(("本次会话标记为错词：%s（不写词表）"):format(word), vim.log.levels.INFO)
+	end, { desc = "本次会话标记为错词" })
+	-- 不能用 <leader>za：feat/table_align.lua 后加载，会把它覆盖成 TableAlign
+	vim.keymap.set("n", "<leader>zk", M.all, { desc = "拼写问题列表" })
 end
 
 M.dict = dict
 M.diag = diag
-M.suggest = suggest
-M.words = words
 
 return M

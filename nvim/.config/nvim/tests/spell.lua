@@ -8,8 +8,6 @@
 --   * 文本 buffer 走原生 spell，diag 不再重复画线
 --   * 中文（cjk）不误报
 --   * 收录进项目词典后错词立刻消失
---   * suggest 的就地替换 / 计数 / 撤回
---   * 技术词候选（camel/snake 子词）能找到代码里的词
 --
 -- 退出码：有失败 1，全通过 0。
 
@@ -39,8 +37,6 @@ local lua_file = root .. "/sub/a.lua"
 vim.fn.writefile({
 	"-- this is teh coment with a typo recieve",
 	'local s = "ignore badword string"',
-	"local ident_dynamodbclient = 1",
-	"local other_dynamodbclient = 2",
 }, lua_file)
 local md_file = root .. "/note.md"
 vim.fn.writefile({
@@ -131,38 +127,6 @@ sp.diag.update(buf)
 vim.wait(300)
 check(#sp.diag.get(buf) == 0, "原生高亮开着时不该有重复诊断，实际 " .. #sp.diag.get(buf))
 
-----------------------------------------------------------------------
--- suggest：就地替换 / 计数 / 撤回
-----------------------------------------------------------------------
-buf = edit(lua_file)
-local w, s, e = sp.suggest.span_at(buf, 0, 12) -- 0-based 行/列，指向 "-- this is teh" 的 teh
-check(w == "teh", "span_at 应取到 teh，实际 " .. tostring(w))
-check(("-- this is teh"):sub(s + 1, e) == "teh", ("span_at 的范围不对: %d..%d"):format(s, e))
-check(sp.suggest.count_word(buf, "teh") == 1, "count_word 应为 1")
-local notify = vim.notify
-vim.notify = function() end -- replace_all/undo 会 notify，测试里不需要看
-local line_before = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
-check(sp.suggest.replace_all(buf, "teh", "the") == 1, "replace_all 应替换 1 处")
-check(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == line_before:gsub("teh", "the"), "replace_all 文本不对")
-sp.suggest.undo()
-check(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == line_before, "undo 应还原")
-check(sp.suggest.count_word(buf, "teh") == 1, "undo 后 teh 应回来")
-vim.notify = notify
-
-----------------------------------------------------------------------
--- 技术词候选：从 identifier 里拆出子词
-----------------------------------------------------------------------
-local sub = sp.words.subwords("ident_dynamodbclient")
-check(vim.tbl_contains(sub, "dynamodbclient"), "应含整词（大小写变体也会试）")
-local cands = sp.words.candidates({ buf })
-local found = nil
-for _, c in ipairs(cands) do
-	if c.word == "dynamodbclient" then
-		found = c
-	end
-end
-check(found ~= nil, "候选里应出现 dynamodbclient")
-
 vim.cmd("silent! %bwipeout!")
 
 if #fails > 0 then
@@ -171,4 +135,4 @@ if #fails > 0 then
 	end
 	os.exit(1)
 end
-print("ok: 拼写分层词典/注释诊断/中文不误报/收录生效/替换撤回/技术词候选")
+print("ok: 拼写分层词典/注释诊断/中文不误报/收录生效")
