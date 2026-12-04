@@ -336,7 +336,12 @@ return {
 			if attached[bufnr] or not vim.api.nvim_buf_is_valid(bufnr) then
 				return
 			end
-			if vim.bo[bufnr].buftype ~= "" or skip_ft[vim.bo[bufnr].filetype] then
+			-- buftype 非空（nofile/help/terminal/qf…）一律跳过；例外：acwrite + 有文件名
+			-- 是「真文件 + 自定义写入钩子」（jupynvim 的 .ipynb、加密文件），要继续挂
+			-- g1..g9，否则 notebook 里跳号键全失效。
+			local bt = vim.bo[bufnr].buftype
+			local file_like = bt == "" or (bt == "acwrite" and vim.api.nvim_buf_get_name(bufnr) ~= "")
+			if not file_like or skip_ft[vim.bo[bufnr].filetype] then
 				return
 			end
 			attached[bufnr] = true

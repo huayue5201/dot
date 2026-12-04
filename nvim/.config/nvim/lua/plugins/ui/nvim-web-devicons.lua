@@ -46,6 +46,13 @@ return {
 					color = "#81e043",
 					name = "Log",
 				},
+				-- .ipynb：devicons 本身没有这个扩展名，落到 default 图标；bufferline 是按
+				-- 文件名取图标（不看 filetype），所以只能在这里补。图标 = nf-dev-jupyter U+E80F。
+				["ipynb"] = {
+					icon = "",
+					color = "#DA5B0B",
+					name = "Ipynb",
+				},
 			},
 			-- same as `override` but specifically for operating system
 			-- takes effect when `strict` is true
