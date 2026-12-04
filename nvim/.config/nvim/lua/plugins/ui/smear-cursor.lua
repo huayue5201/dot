@@ -23,33 +23,14 @@ return {
 			legacy_computing_symbols_support = true,
 
 			-- 手感：默认 0.6/0.45 偏拖沓，调快一点更跟手
-			-- stiffness = 0.7, -- 头部追赶速度
-			-- trailing_stiffness = 0.6, -- 尾部追赶速度
-			-- stiffness_insert_mode = 0.7,
-			-- trailing_stiffness_insert_mode = 0.7,
+			stiffness = 0.7, -- 头部追赶速度
+			trailing_stiffness = 0.6, -- 尾部追赶速度
+			stiffness_insert_mode = 0.7,
+			trailing_stiffness_insert_mode = 0.7,
 			distance_stop_animating_vertical_bar = 0.3, -- 插入模式早点收尾，不打字卡顿
 
 			time_interval = 17, -- 帧间隔 ms（≈60fps）
-			-- particles_enabled = true, -- 粒子特效，开了更炫但更耗 CPU
-			cursor_color = "#ff4000",
-			particles_enabled = true,
-			stiffness = 0.5,
-			trailing_stiffness = 0.2,
-			trailing_exponent = 5,
-			damping = 0.6,
-			gradient_exponent = 0,
-			gamma = 1,
-			never_draw_over_target = true, -- if you want to actually see under the cursor
-			hide_target_hack = true, -- same
-			particle_spread = 1,
-			particles_per_second = 500,
-			particles_per_length = 50,
-			particle_max_lifetime = 800,
-			particle_max_initial_velocity = 20,
-			particle_velocity_from_cursor = 0.5,
-			particle_damping = 0.15,
-			particle_gravity = -50,
-			min_distance_emit_particles = 0,
+			particles_enabled = true, -- 粒子特效，开了更炫但更耗 CPU
 		})
 	end,
 }

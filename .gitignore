@@ -1,2 +1,5 @@
 nvim/.config/github-copilot/auth.db
 nvim/.config/github-copilot/auth.db-*
+
+# neowright CLI 的会话/快照产物（在家目录下任意 cwd 都会生成，纯临时）
+.neowright/

@@ -351,10 +351,10 @@ end
 --     之后那几片（每片 ≤4ms）早就 setup 完了。copilot 也归这里：它只挂 InsertEnter /
 --     BufEnter 的 autocmd，而 setup 本身要同步跑一次 `node --version`（~100ms）。
 --   deferred_ft   config 会给某个 filetype/buftype 装 buffer-local 的东西（obsidian 之于
---     markdown、crates 之于 Cargo.toml、tiny-inline-diagnostic 之于诊断渲染）。`nvim foo.md`
+--     markdown、crates 之于 Cargo.toml）。`nvim foo.md`
 --     的 FileType 在 VimEnter 之前就触发，延后等于插件对这个 buffer 没生效 —— 所以这一类
 --     只在「裸启动」或「本次要开的文件跟它无关」时延后。
---     值写它必然影响的 filetype 列表，"*" = 任何 buffer 都要用（补全/诊断渲染），
+--     值写它必然影响的 filetype 列表，"*" = 任何 buffer 都要用（补全/图片渲染），
 --     带文件参数时这类一律 eager。filetype 用 vim.filetype.match 从命令行参数算，
 --     算不出来（目录、未知扩展名）就整张表面都当 eager，宁可慢一点也不能少 setup。
 --
@@ -410,7 +410,6 @@ local deferred_cmd = {
 local deferred_ft = {
 	["obsidian.nvim"] = { "markdown" }, -- markdown 的 buffer 选项 / 键位 / 命令
 	["crates.nvim"] = { "toml" }, -- Cargo.toml 才有意义
-	["tiny-inline-diagnostic.nvim"] = "*", -- buffer 诊断渲染
 	-- image.nvim 靠 buffer 内容/扩展名渲图（图片文件、markdown 里的图）：它排不在哪一类
 	-- 都要在首帧前就位，否则开局那张图不会渲染。代价只有 ~3ms。
 	["image.nvim"] = "*",

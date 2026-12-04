@@ -12,8 +12,8 @@
 --
 -- 中文 desc：setup 的 keymaps 表只能改 Keymaps.attach 注册的那批（<leader>n* /
 -- <S-CR> / ]c …）。cell 命令模式（Esc 之后那一层：j/k/dd/gg/G/o/a/b/p/yy/i …）
--- 的 desc 是插件源码里写死的英文，这里不动源码，等 buffer 挂完再说一遍中文
--- desc（复用原 callback，行为不变），见文件末尾的 retitle。
+-- 的 desc 仍用插件源码里的英文，不去动（要换就只能重新注册映射，容易踩 expr /
+-- replace_keycodes 这类坑，不值）。
 return {
 	"sheng-tse/jupynvim",
 	-- 本地 fork（上游 7f35c22 + 诊断映射修复）：~/neovim-plugins/jupynvim。
@@ -89,94 +89,5 @@ return {
 			pick_keys = { files = {}, grep = {} },
 		})
 
-		-- ── cell 命令模式的中文 desc ──────────────────────────────────
-		-- 这批映射由 jupynvim/notebook/cellmode.lua 在 attach 时注册，desc 写死在
-		-- 源码里（"jupynvim: next cell" …），setup 的 keymaps 表改不到。
-		-- 做法：attach（在 BufReadCmd 里）跑完、BufEnter 时，用 maparg 取回原
-		-- callback 原样重注册一遍，只换 desc。不改插件源码，也不改任何行为。
-		local cell_desc = {
-			j = "下一个 cell",
-			k = "上一个 cell",
-			["<Down>"] = "下一个 cell",
-			["<Up>"] = "上一个 cell",
-			gg = "第一个 cell",
-			G = "最后一个 cell",
-			dd = "删除 cell（u 可撤销）",
-			u = "撤销删除的 cell",
-			U = "撤销上次修改（输出插行后慎用）",
-			yy = "复制整个 cell",
-			p = "粘贴到下方",
-			P = "粘贴到上方",
-			a = "上方插入 cell",
-			b = "下方插入 cell",
-			["<CR>"] = "编辑 cell",
-			i = "编辑 cell",
-			I = "编辑 cell（行首）",
-			A = "编辑 cell（行尾）",
-			o = "编辑 cell（下方新行）",
-			O = "编辑 cell（上方新行）",
-			["<Esc>"] = "回 cell 命令模式 / 清搜索高亮",
-			["<LeftRelease>"] = "打开鼠标下的链接",
-			["}"] = "cell 内跳过段落",
-			["{"] = "cell 内回退段落",
-			[")"] = "cell 内跳过句子",
-			["("] = "cell 内回退句子",
-		}
-
-		local function retitle(buf)
-			if not vim.api.nvim_buf_is_valid(buf) then
-				return
-			end
-			-- 用 nvim_buf_get_keymap（maparg 的 buffer 字段不是 bufnr）；它会把全局映射
-			-- 也算进来，所以按 buf 字段过滤，只改插件在这个 buffer 里注册的那些
-			local live = {}
-			for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
-				if m.buf == buf and (m.callback or (m.rhs and m.rhs ~= "")) then
-					live[m.lhs] = m
-				end
-			end
-			for lhs, text in pairs(cell_desc) do
-				local m = live[lhs]
-				if m and m.desc ~= text then
-					vim.keymap.set("n", lhs, m.callback or m.rhs, {
-						buffer = buf,
-						silent = m.silent == 1,
-						nowait = m.nowait == 1,
-						expr = m.expr == 1,
-						remap = m.noremap == 0,
-						desc = text,
-					})
-				end
-			end
-		end
-
-		-- retitle 的时机：BufEnter 不可靠（实测早于 attach），所以在配置端把
-		-- cellmode.attach 包一层：映射一注完就立刻改 desc。只动运行时的函数引用，
-		-- 不碰插件源码。拿不到模块时退回 BufEnter。
-		local hooked = false
-		do
-			local ok, cellmode = pcall(require, "jupynvim.notebook.cellmode")
-			if ok and type(cellmode) == "table" and type(cellmode.attach) == "function" then
-				local attach = cellmode.attach
-				cellmode.attach = function(buf, ...)
-					local r = attach(buf, ...)
-					retitle(buf)
-					return r
-				end
-				hooked = true
-			end
-		end
-
-		if not hooked then
-			vim.api.nvim_create_autocmd("BufEnter", {
-				group = vim.api.nvim_create_augroup("jupynvim_desc_zh", { clear = true }),
-				pattern = "*.ipynb",
-				callback = function(ev)
-					vim.schedule(function()
-						retitle(ev.buf)
-					end)
-				end,
-			})
-		end
 	end,
 }

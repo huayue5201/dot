@@ -166,8 +166,13 @@ return {
 					if ft_blacklist[ft] or vim.startswith(ft, "dapui_") then
 						return false
 					end
+					-- jupynvim 的 notebook buffer 必须是 acwrite（BufWriteCmd 劫持保存），
+					-- 但它其实是普通文件，dropbar 的 symbol 来源（treesitter/LSP）都可用，豁免它。
+					local is_jupynvim = vim.bo[buf].buftype == "acwrite"
+						and (vim.b[buf].jupynvim_filetype ~= nil
+							or vim.api.nvim_buf_get_name(buf):match("%.ipynb$") ~= nil)
 					-- nofile/prompt/quickfix/terminal 等特殊 buffer 一律不显示（oil/fugitive 上面已豁免）
-					if vim.bo[buf].buftype ~= "" and ft ~= "oil" and ft ~= "fugitive" then
+					if vim.bo[buf].buftype ~= "" and not is_jupynvim and ft ~= "oil" and ft ~= "fugitive" then
 						return false
 					end
 

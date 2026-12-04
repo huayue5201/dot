@@ -29,6 +29,12 @@ return {
 					},
 				},
 
+				-- 0.8.18 起 worktree 选项从 diff.lsp 搬到这里（旧位置仍能读，但会每次启动警告）
+				-- dir 默认 stdpath("cache")；link 是从本地 checkout 软链进 worktree 的目录
+				worktree = {
+					link = {},
+				},
+
 				diff = {
 					open_cmd = "AtlasDiff",
 					comment_display = "virtual_lines",
@@ -39,9 +45,7 @@ return {
 					layout = "inline",
 					compact = true,
 					lsp = {
-						enabled = false,
-						dir = nil,
-						link = {},
+						enabled = false, -- 只是开关；dir/link/on_create 见上面的 pulls.worktree
 					},
 					explorer = {
 						grouped = true,

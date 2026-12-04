@@ -32,7 +32,6 @@ require("ui.statusline") -- 状态栏（加载即自动构建并设置，无需�
 require("feat.navigation").setup() -- 导航/窗口：buffer 快捷键、buffer 设置、窗口尺寸守卫
 require("feat.spell").setup() -- 拼写检查：文本走原生高亮、代码报注释区 diagnostics，中文靠 cjk，技术词靠 dirtytalk（见 lua/feat/spell/）
 require("feat.table_align").setup() -- markdown 表格就地对齐（org-mode 式，:TableAlign）
-require("feat.ime").setup() -- 按焦点切系统输入法：nvim 聚焦恒为 ABC，离开恢复（见 lua/feat/ime.lua）
 require("boot.autocmds") -- 加载自动命令
 require("boot.keymaps") -- 加载按键映射
 require("feat.multicursor").setup() -- 多光标（内置 multicursor）：放置/搜索/对齐，见 lua/feat/multicursor.lua

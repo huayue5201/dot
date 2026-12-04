@@ -6,6 +6,9 @@
 -- 都由它提供（obsidian 的 <CR> smart_action 是 buffer-local，只在 vault 内的笔记里生效）。
 -- 代价：mkdnflow 的表格对齐、列表重编号、死链检查、<localleader>n 那套键位没有了。
 --
+-- 键位：笔记组统一挂 <leader>N*（原本是 <leader>n*，和 jupynvim 的 notebook 组
+-- 对调，见 lua/plugins/editor/jupyter.lua），所以 <leader>Nq 在任何 buffer 都能跳笔记。
+--
 -- 依赖：Neovim >= 0.11、ripgrep（已装）、macOS 插图片要 pngpaste（brew install pngpaste）。
 -- 关键取舍：
 --   * link.style = "wiki"  —— 和 Obsidian app 一致，写 [[文件名]] 而不是 [x](y.md)
@@ -80,10 +83,10 @@ return {
 			},
 		})
 
-		-- <leader>n = 笔记（which-key 里已有这个分组，见 lua/plugins/ui/which-key.lua:28）
+		-- <leader>N = 笔记（which-key 里已有这个分组，见 lua/plugins/tools/which-key.lua）
 		-- 两档：
 		--   全局档  —— 不依赖当前 buffer 的命令（新建/日记/快切/全库搜索/tag/切 vault），
-		--               写代码时也能直接 <leader>nq 跳进笔记，这是插件本来就支持的行为
+		--               写代码时也能直接 <leader>Nq 跳进笔记，这是插件本来就支持的行为
 		--               （:Obsidian 命令是全局的，只有它自带的 5 个键是 buffer-local）。
 		--   笔记档  —— 只对当前笔记有意义的命令（跟链接/反链/勾选/重命名/toc…），
 		--               走 ObsidianNoteEnter 装成 buffer-local，不污染普通 markdown。
@@ -92,22 +95,22 @@ return {
 		end
 
 		-- 全局：日记
-		g("<leader>nd", "today", "[N]ote today")
-		g("<leader>ny", "yesterday", "[N]ote yesterday")
-		g("<leader>nY", "tomorrow", "[N]ote tomorrow")
-		g("<leader>nD", "dailies", "[N]ote dailies")
+		g("<leader>Nd", "today", "今天的日记")
+		g("<leader>Ny", "yesterday", "昨天的日记")
+		g("<leader>NY", "tomorrow", "明天的日记")
+		g("<leader>ND", "dailies", "日记列表")
 		-- 全局：新建
-		g("<leader>nn", "new", "[N]ote new")
-		g("<leader>nN", "new_from_template", "[N]ote new from template")
-		g("<leader>nu", "unique_note", "[N]ote unique")
+		g("<leader>Nn", "new", "新建笔记")
+		g("<leader>NN", "new_from_template", "从模板新建笔记")
+		g("<leader>Nu", "unique_note", "新建唯一命名笔记")
 		-- 全局：找笔记
-		g("<leader>nq", "quick_switch", "[N]ote quick switch")
-		g("<leader>ns", "search", "[N]ote search (rg)")
-		g("<leader>nt", "tags", "[N]ote tags")
-		g("<leader>nw", "workspace", "[N]ote switch workspace")
+		g("<leader>Nq", "quick_switch", "快速切换笔记")
+		g("<leader>Ns", "search", "搜索笔记（rg）")
+		g("<leader>Nt", "tags", "标签")
+		g("<leader>Nw", "workspace", "切换 workspace")
 
 		vim.api.nvim_create_autocmd("User", {
-			group = vim.api.nvim_create_augroup("obsidian_leader_n", { clear = true }),
+			group = vim.api.nvim_create_augroup("obsidian_leader_notes", { clear = true }),
 			pattern = "ObsidianNoteEnter",
 			callback = function(ev)
 				local buf = ev.buf
@@ -119,24 +122,24 @@ return {
 				end
 
 				-- 链接
-				n("<leader>nf", "follow_link", "[N]ote follow link")
-				n("<leader>nl", "link", "[N]ote insert link")
-				n("<leader>nL", "links", "[N]ote links in this note")
-				n("<leader>nb", "backlinks", "[N]ote backlinks")
+				n("<leader>Nf", "follow_link", "跟随链接")
+				n("<leader>Nl", "link", "插入链接")
+				n("<leader>NL", "links", "本文档的链接")
+				n("<leader>Nb", "backlinks", "反向链接")
 				-- 内容
-				n("<leader>nc", "toggle_checkbox", "[N]ote toggle checkbox")
-				n("<leader>np", "properties", "[N]ote properties")
-				n("<leader>nT", "toc", "[N]ote table of contents")
-				n("<leader>nk", "footnotes", "[N]ote footnotes")
-				n("<leader>nm", "bookmarks", "[N]ote bookmarks")
+				n("<leader>Nc", "toggle_checkbox", "切换 checkbox")
+				n("<leader>Np", "properties", "属性")
+				n("<leader>NT", "toc", "目录")
+				n("<leader>Nk", "footnotes", "脚注")
+				n("<leader>Nm", "bookmarks", "书签")
 				-- 编辑当前笔记
-				n("<leader>nr", "rename", "[N]ote rename")
-				n("<leader>ni", "paste_img", "[N]ote paste image")
-				n("<leader>no", "open", "[N]ote open in Obsidian")
+				n("<leader>Nr", "rename", "重命名笔记")
+				n("<leader>Ni", "paste_img", "粘贴图片")
+				n("<leader>No", "open", "在 Obsidian 中打开")
 
 				-- visual：选中文字 → 抽成新笔记 / 链接到已有笔记
-				v("<leader>nx", "extract_note", "[N]ote extract selection")
-				v("<leader>nl", "link", "[N]ote link selection")
+				v("<leader>Nx", "extract_note", "把选中内容抽成笔记")
+				v("<leader>Nl", "link", "把选中内容插入为链接")
 			end,
 		})
 	end,

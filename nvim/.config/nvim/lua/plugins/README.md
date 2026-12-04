@@ -14,13 +14,13 @@
 | 目录                 | 内容                                                | 数量 |
 | -------------------- | --------------------------------------------------- | ---- |
 | [`ai/`](ai/)         | AI 对话 / 补全 / 外部 agent                         | 3    |
-| [`lsp/`](lsp/)       | LSP、格式化、诊断、quickfix                         | 12   |
+| [`lsp/`](lsp/)       | LSP、格式化、诊断、quickfix                         | 11   |
 | [`dap/`](dap/)       | 调试器与容器开发                                    | 10   |
 | [`git/`](git/)       | git 界面、diff、冲突、PR                            | 8    |
 | [`ui/`](ui/)         | 界面外壳：状态列、标签栏、侧栏、取景器、主题        | 24   |
 | [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 28   |
 | [`lang/`](lang/)     | 语言/文件类型相关：treesitter、markdown、拼写、中文 | 18   |
-| [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 25   |
+| [`tools/`](tools/)   | 独立工具窗：测试、会话、数据库、日志、求值          | 26   |
 
 ## ai/
 
@@ -43,9 +43,7 @@
 | [lsp/namu.lua](lsp/namu.lua)                                     | bassamsdata/namu.nvim                  | 符号 / 工作区符号选择器              |
 | [lsp/nvim-bqf.lua](lsp/nvim-bqf.lua)                             | kevinhwang91/nvim-bqf                  | quickfix 增强（预览）                |
 | [lsp/nvim-lint.lua](lsp/nvim-lint.lua)                           | mfussenegger/nvim-lint                 | 外部 linter 诊断（补 LSP 盲区）      |
-| [lsp/quicker.lua](lsp/quicker.lua)                               | stevearc/quicker.nvim                  | quickfix 界面美化 + 上下文预览       |
 | [lsp/tiny-code-action.lua](lsp/tiny-code-action.lua)             | rachartier/tiny-code-action.nvim       | code action 选择浮窗                 |
-| [lsp/tiny-inline-diagnostic.lua](lsp/tiny-inline-diagnostic.lua) | rachartier/tiny-inline-diagnostic.nvim | 内联诊断（替代内置 virtual_text）    |
 
 ## dap/
 
@@ -118,7 +116,7 @@
 | [editor/celeste_comment.lua](editor/celeste_comment.lua) | celeste3z/celeste_comment.nvim | 注释切换 |
 | [editor/yanky.lua](editor/yanky.lua) | gbprod/yanky.nvim | 剪贴板环（粘贴后可翻历史） |
 | [editor/smart-paste.lua](editor/smart-paste.lua) | nemanjamalesija/smart-paste.nvim | 粘贴自动对齐缩进 |
-| [editor/im-select.lua](editor/im-select.lua) | keaising/im-select.nvim | 按模式自动切输入法（插入中文 / 普通英文） |
+| [editor/imselect.lua](editor/imselect.lua) | dirichy/imselect.nvim | 按模式/语法上下文切系统输入法（macism） |
 | [editor/text-case.lua](editor/text-case.lua) | johmsalas/text-case.nvim | 大小写 / 命名风格转换（`gau` 等） |
 | [editor/visimatch.lua](editor/visimatch.lua) | wurli/visimatch.nvim | 选区模式下高亮匹配项 |
 | [editor/vim-illuminate.lua](editor/vim-illuminate.lua) | RRethy/vim-illuminate | 光标下同类符号高亮 |
@@ -154,7 +152,6 @@
 | [lang/markmap.lua](lang/markmap.lua) | Zeioth/markmap.nvim | Markdown → 思维导图 |
 | [lang/mdkite.lua](lang/mdkite.lua) | selimacerbas/mdkite.nvim | Markdown 预览（mermaid，`<leader>zm`） |
 | [lang/obsidian.lua](lang/obsidian.lua) | obsidian-nvim/obsidian.nvim | Obsidian vault 前端 |
-| [lang/videre.lua](lang/videre.lua) | huayue5201/videre.nvim | JSON / YAML / TOML 画成连线图 |
 | [lang/codedocs.lua](lang/codedocs.lua) | jeangiraldoo/codedocs.nvim | 一键插入文档注释（`gcd`） |
 
 ## tools/
@@ -171,6 +168,7 @@
 | [tools/nvim-store3.lua](tools/nvim-store3.lua) | huayue5201/nvim-store3 | 本地键值存储（todo2 依赖） |
 | [tools/todo2.lua](tools/todo2.lua) | huayue5201/todo2 | TODO 管理（本地插件） |
 | [tools/cash.lua](tools/cash.lua) | nullromo/cash.nvim | 寄存器 / 剪贴板浏览（`<c-/>`） |
+| [tools/quicker.lua](tools/quicker.lua) | stevearc/quicker.nvim | quickfix 界面美化 + 上下文预览 |
 | [tools/nurl.lua](tools/nurl.lua) | rodrigoscc/nurl.nvim | 用 Lua 写 HTTP 请求（替代 kulala） |
 | [tools/juan-logs.lua](tools/juan-logs.lua) | minigian/juan-logs.nvim | 大日志文件查看（>100MB） |
 | [tools/hexinspector.lua](tools/hexinspector.lua) | Punity122333/hexinspector.nvim | 数字进制 / 位模式查看 |
