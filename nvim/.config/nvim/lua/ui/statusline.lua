@@ -45,9 +45,20 @@ for i, fg in ipairs(C.ws) do
 	highlight_defs["StlWs" .. i] = { fg = fg, bold = true }
 end
 
-for group, opts in pairs(highlight_defs) do
-	vim.api.nvim_set_hl(0, group, opts)
+local function apply_highlights()
+	for group, opts in pairs(highlight_defs) do
+		vim.api.nvim_set_hl(0, group, opts)
+	end
 end
+
+apply_highlights()
+
+-- 本模块在高亮定义后、主题 setup 前就被 require；:colorscheme 会清空自定义高亮组，
+-- 所以每次换主题都要重新应用，否则状态栏图标全部掉回默认色。
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("ui_statusline_hl", { clear = true }),
+	callback = apply_highlights,
+})
 
 -- ================================
 -- 保存提示功能

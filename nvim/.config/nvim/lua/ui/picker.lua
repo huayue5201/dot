@@ -219,6 +219,11 @@ function M.pick(opts)
 		vim.wo[win].foldcolumn = "0"
 		-- statuscol.nvim 之类会给每个窗口注入 statuscolumn，这里显式清掉
 		vim.wo[win].statuscolumn = ""
+		-- 从 qf/普通窗口分裂时会继承 winhighlight；dropbar 会注入
+		-- CursorLine:CursorLineNC，而多数主题没定义 CursorLineNC，
+		-- 列表在 prompt 聚焦时是非当前窗口，选中行高亮就会不可见。
+		-- 清空后回退到 CursorLine。
+		vim.wo[win].winhighlight = ""
 		vim.wo[win].wrap = false
 		vim.wo[win].cursorline = cursorline
 		vim.wo[win].cursorlineopt = "line"
