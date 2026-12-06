@@ -108,9 +108,36 @@ local function spinner_set_active(active)
 	end
 end
 
-local function spinner_icon()
+-- 活动进度：["<client_id>:<token>"] = true
+-- 必须带 client_id：不同 server 的 token 都从 1 开始，会互相覆盖。
+-- token 也只能取 ev.data.params.token —— WorkDoneProgressBegin 里没有 token 字段，
+-- 早期版本退化成用 title 当 key，同名任务会互相吞掉 begin/end。
+local active_progress = {}
+
+---spinner 只属于正在处理进度的 client。状态栏是逐窗口绘制的，必须按窗口
+---buffer 过滤，否则 A 项目 tab 里的 LSP 进度会让 B 项目 tab 也转圈。
+---@param bufnr? integer
+local function spinner_icon(bufnr)
 	if not spinner_active then
 		return ""
+	end
+
+	if bufnr then
+		local attached = {}
+		for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
+			attached[client.id] = true
+		end
+		local running = false
+		for key in pairs(active_progress) do
+			local client_id = tonumber(tostring(key):match("^(%d+):"))
+			if client_id and attached[client_id] then
+				running = true
+				break
+			end
+		end
+		if not running then
+			return ""
+		end
 	end
 
 	-- 使用格式化的字符串确保固定宽度
@@ -121,12 +148,6 @@ end
 -- =========================================================
 -- 自动监听 LSP 任务（LspProgress）
 -- =========================================================
--- 活动进度：["<client_id>:<token>"] = true
--- 必须带 client_id：不同 server 的 token 都从 1 开始，会互相覆盖。
--- token 也只能取 ev.data.params.token —— WorkDoneProgressBegin 里没有 token 字段，
--- 早期版本退化成用 title 当 key，同名任务会互相吞掉 begin/end。
-local active_progress = {}
-
 ---清掉已退出 client 的残留 token（server 异常退出不会补发 end）
 local function prune_dead_clients()
 	for key in pairs(active_progress) do
@@ -172,8 +193,10 @@ vim.api.nvim_create_autocmd("LspProgress", {
 -- =========================================================
 -- LSP 客户端显示函数
 -- =========================================================
-function M.lsp_clients()
-	local ok, buf_clients = pcall(vim.lsp.get_clients, { bufnr = vim.api.nvim_get_current_buf() })
+---@param bufnr? integer 状态栏所在窗口的 buffer；省略时用当前 buffer
+function M.lsp_clients(bufnr)
+	bufnr = bufnr or vim.api.nvim_get_current_buf()
+	local ok, buf_clients = pcall(vim.lsp.get_clients, { bufnr = bufnr })
 
 	if not ok or next(buf_clients) == nil then
 		return "%#" .. M.config.highlight_group .. "#" .. ui.icon.lsp_idle .. " " .. "%*"
@@ -232,7 +255,7 @@ function M.lsp_clients()
 			client_count = tostring(total_clients)
 		end
 
-		local spin = spinner_icon()
+		local spin = spinner_icon(bufnr)
 		return string.format("%s%s", "%#" .. M.config.highlight_group .. "#" .. client_count .. "%*", spin)
 	end
 
@@ -245,7 +268,7 @@ function M.lsp_clients()
 	end
 
 	-- 获取动态 spinner
-	local spin = spinner_icon()
+	local spin = spinner_icon(bufnr)
 
 	return string.format(
 		"%s.%s.%s %s",
@@ -259,12 +282,14 @@ end
 -- =========================================================
 -- 诊断统计函数
 -- =========================================================
-function M.lsp_diagnostics()
+---@param bufnr? integer 状态栏所在窗口的 buffer；省略时用当前 buffer
+function M.lsp_diagnostics(bufnr)
 	if not M.config.show_diagnostics then
 		return ""
 	end
 
-	local ok, counts = pcall(vim.diagnostic.count, 0)
+	bufnr = bufnr or vim.api.nvim_get_current_buf()
+	local ok, counts = pcall(vim.diagnostic.count, bufnr)
 	if not ok then
 		return ""
 	end
@@ -297,9 +322,11 @@ end
 -- =========================================================
 -- 总 LSP 显示函数（修复：包含客户端和诊断信息）
 -- =========================================================
-function M.lsp()
-	local client_part = M.lsp_clients()
-	local diag_part = M.lsp_diagnostics()
+---@param bufnr? integer 状态栏所在窗口的 buffer；省略时用当前 buffer
+function M.lsp(bufnr)
+	bufnr = bufnr or vim.api.nvim_get_current_buf()
+	local client_part = M.lsp_clients(bufnr)
+	local diag_part = M.lsp_diagnostics(bufnr)
 
 	-- 如果诊断部分不为空，则拼接它们
 	if diag_part ~= "" then

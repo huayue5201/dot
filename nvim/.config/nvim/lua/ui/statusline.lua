@@ -1,7 +1,7 @@
 -- TODO: https://github.com/neovim/neovim/issues/34562
 
 local icons = require("ui.icons")
-local lsp = require("lsp_ext.statusline").lsp
+local lsp_ext = require("lsp_ext.statusline")
 local todo_status = require("todo2.ui.statusline")
 local upstream = require("feat.fork_upstream")
 
@@ -257,12 +257,10 @@ end
 
 local function workspace()
 	local ok, out = pcall(function()
-		-- 必须按 statusline_winid 取所在 tab：惰性重绘时当前窗口可能已经不是它
+		-- 这个 builder 在事件里同步执行（TabEnter/DirChanged），此时 statusline_winid
+		-- 还是上一次绘制的那条状态栏所属的窗口（切 tab 后就是旧 tab），不能用它。
+		-- 全局状态栏永远属于当前 tab，直接取当前 tab。
 		local tab = vim.api.nvim_get_current_tabpage()
-		local win = tonumber(vim.g.statusline_winid)
-		if win and vim.api.nvim_win_is_valid(win) then
-			tab = vim.api.nvim_win_get_tabpage(win)
-		end
 		local number = vim.api.nvim_tabpage_get_number(tab)
 		local ok_ws, ws = pcall(require, "tab_workspace")
 		if not ok_ws then
@@ -295,15 +293,30 @@ local function workspace()
 	return ok and out or ""
 end
 
+--- 绘制时求值：LSP 客户端名/诊断/进度只看状态栏所在窗口的 buffer。
+--- `%{...}` 段由 Neovim 在目标窗口的上下文里求值（不是当前焦点窗口），
+--- 所以这里直接取 current buffer 就是状态栏所属窗口的 buffer。
+---@return string
+function M.lsp()
+	return lsp_ext.lsp(vim.api.nvim_get_current_buf())
+end
+
 -- ================================
 -- 状态栏组装（高性能版：缓存 + 事件驱动）
 -- ================================
+
+-- LSP/诊断是逐窗口状态：`vim.o.statusline` 是全局字符串，缓存一份就会在切 tab /
+-- 惰性重绘时把别的项目的 client 名字带过来。和下面的 DB 段一样，用 %{%...%}
+-- 表达式在绘制时按目标窗口的上下文逐窗口求值。
+local function lsp_expression()
+	return "%{%v:lua.Statusline.lsp()%}"
+end
 
 -- 各模块构建函数
 local builders = {
 	ws = workspace,
 	save = save_status,
-	lsp = lsp,
+	lsp = lsp_expression,
 	ai = ai_status,
 	todo = todo_markers,
 	dap = dap,
@@ -540,7 +553,6 @@ vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter", "BufAdd", "BufDelete", "Bu
 		enqueue("save")
 		enqueue("vcs")
 		enqueue("todo")
-		enqueue("lsp")
 		enqueue("upstream")
 		-- 滚动条是 Lua 算的（不像 %l/%p 由 Neovim 绘制时展开），换 buffer/窗口必须重算，
 		-- 否则会一直显示上一个 buffer 的进度位置。
@@ -563,8 +575,7 @@ vim.api.nvim_create_autocmd("OptionSet", {
 vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
 	group = statusline_group,
 	callback = function()
-		enqueue("lsp")
-		apply()
+		schedule_redrawstatus()
 	end,
 })
 
@@ -579,8 +590,7 @@ vim.api.nvim_create_autocmd("DiagnosticChanged", {
 		diag_pending = true
 		vim.defer_fn(function()
 			diag_pending = false
-			enqueue("lsp")
-			apply()
+			schedule_redrawstatus()
 		end, 200)
 	end,
 })
@@ -608,8 +618,7 @@ vim.api.nvim_create_autocmd("User", {
 	pattern = "LspStatusSpinner",
 	group = statusline_group,
 	callback = function()
-		enqueue("lsp")
-		apply()
+		schedule_redrawstatus()
 	end,
 })
 
