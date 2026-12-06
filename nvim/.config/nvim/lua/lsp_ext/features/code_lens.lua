@@ -506,7 +506,30 @@ local function request(bufnr, gen)
 			end
 			return (ra.character or 0) < (rb.character or 0)
 		end)
-		s.lenses = acc
+		-- 同一 server 可能以不同 root 挂了多个实例（例如 rust-analyzer 既有
+		-- workspace 根、又有 crate 根），两边会各发一份完全相同的透镜，
+		-- 不合并就会在同一行重复显示。这里按 范围 + 标题 去掉重复项。
+		local seen, deduped = {}, {}
+		for _, e in ipairs(acc) do
+			local l = e.lens
+			if l.range and l.range.start and l.range["end"] then
+				local key = string.format(
+					"%d:%d-%d:%d|%s",
+					l.range.start.line,
+					l.range.start.character or 0,
+					l.range["end"].line,
+					l.range["end"].character or 0,
+					lens_title(e)
+				)
+				if not seen[key] then
+					seen[key] = true
+					deduped[#deduped + 1] = e
+				end
+			else
+				deduped[#deduped + 1] = e
+			end
+		end
+		s.lenses = deduped
 		render(bufnr)
 	end
 

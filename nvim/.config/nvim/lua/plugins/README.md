@@ -29,6 +29,7 @@
 | [ai/ask-agent.lua](ai/ask-agent.lua)         | huayue5201/ask-agent.nvim    | 把问题+代码锚点发给外部 agent（`<leader>aq`） |
 | [ai/codecompanion.lua](ai/codecompanion.lua) | olimorris/codecompanion.nvim | AI 聊天 / 内联改写（DeepSeek API）            |
 | [ai/copilot.lua](ai/copilot.lua)             | zbirenbaum/copilot.lua       | AI 行内补全（ghost text，GitHub Copilot）     |
+| [ai/wtf.lua](ai/wtf.lua)                     | piersolenski/wtf.nvim        | AI 解释 LSP 诊断 / 搜索（`<leader>aw*`）     |
 
 ## lsp/
 

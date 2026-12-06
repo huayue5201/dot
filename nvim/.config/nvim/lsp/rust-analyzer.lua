@@ -79,7 +79,31 @@ end
 return {
 	cmd = { "rust-analyzer" },
 	filetypes = { "rust" },
-	root_markers = { "Cargo.toml", ".git" },
+	-- 根目录统一解析到 cargo workspace 根。
+	--
+	-- 为什么不用 root_markers：默认策略取“最近的标记”，打开 workspace 成员
+	-- crate 里的文件时会解析成 crate 目录（crates/xxx/Cargo.toml），而之前在
+	-- 仓库其它位置打开文件时已经起过一个 rooted 在 workspace 根的
+	-- rust-analyzer；两者 root_dir 不同，nvim 的 reuse_client 不复用，于是同一个
+	-- 项目跑两个 rust-analyzer，两边各回一份 code lens → 透镜重复显示。
+	-- 统一到 workspace 根后，reuse_client 能命中同一个 client。
+	root_dir = function(bufnr, on_dir)
+		local fname = vim.api.nvim_buf_get_name(bufnr)
+		local nearest = vim.fs.root(fname, "Cargo.toml")
+		if not nearest then
+			on_dir(vim.fs.root(fname, ".git"))
+			return
+		end
+		-- 向上找最外层的 [workspace] 清单（cargo workspace 根）
+		local root = nearest
+		for dir in vim.fs.parents(fname) do
+			local manifest = read_file(vim.fs.joinpath(dir, "Cargo.toml"))
+			if manifest and manifest:find("%[workspace%]") then
+				root = dir
+			end
+		end
+		on_dir(root)
+	end,
 	-- 告知 rust-analyzer 本客户端支持这些命令，否则不会生成 ▶ Run / ▶ Debug 代码透镜
 	-- （rust-analyzer lsp/to_proto.rs 里按 client_commands 门控）。
 	-- 实际执行见 lsp_ext/features/runnables/rust.lua。
