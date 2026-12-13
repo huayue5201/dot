@@ -9,8 +9,14 @@ return {
 	config = function()
 		require("fff").setup({
 			debug = {
-				enabled = true,
-				show_scores = true,
+				enabled = false,
+				show_scores = false,
+			},
+			keymaps = {
+				-- 默认插入模式只有 <Up>/<Down>/<C-p>/<C-n>；j/k 只在 normal 模式生效。
+				-- 列表是「多键绑同一动作」。<C-j> 在个别终端会与 <CR>（选中）混淆。
+				move_up = { "<Up>", "<C-p>", "<C-k>" },
+				move_down = { "<Down>", "<C-n>", "<C-j>" },
 			},
 		})
 

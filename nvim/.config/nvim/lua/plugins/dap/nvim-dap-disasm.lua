@@ -1,9 +1,10 @@
 -- https://github.com/Jorenar/nvim-dap-disasm
+-- https://codeberg.org/Jorenar/nvim-dap-disasm
 
 return {
 	"Jorenar/nvim-dap-disasm",
 	-- dependencies = { "mfussenegger/nvim-dap", "rcarriga/nvim-dap-ui" },
-	dependencies = { "mfussenegger/nvim-dap", { dir = "~/neovim-plugins/nvim-dap-view" } },
+	dependencies = { "mfussenegger/nvim-dap", "igorlfs/nvim-dap-view" },
 	config = function()
 		local disasm = require("dap-disasm")
 

@@ -59,6 +59,10 @@ return {
 
 		require("tab_workspace").setup({
 			auto_root = true,
+			-- 快照不后台自动更新：只在显式保存（:TabWorkspace save）
+			-- 和结构性动作（打开/关闭/加项目）时写。要恢复旧行为改成 true。
+			autosave = false,
+			autosave_interval = 60,
 			root_markers = root_markers,
 			-- 本仓库依赖 .nvim.lua 的独占语义（exrc 只在启动时扫一次且不可回滚）
 			takeover_exrc = true,
@@ -66,13 +70,9 @@ return {
 			on_change = on_change,
 		})
 
-		-- 快照全自动（切 tab / 定时 / 退出 / 结构化动作都会写），不再占用键位；
-		-- 手动入口保留为命令：:TabWorkspace save|delete
+		-- 快照由插件 setup 里的 autosave 配置管理（默认关），不再单独注册。
+		-- 手动入口：:TabWorkspace save。
 		local store = require("tab_workspace.store")
-
-		-- autosave（定时器 + VimLeavePre + 切 tab），不再需要归属校验：
-		-- 每个项目一个快照文件，跨项目写不会互相覆盖。
-		require("tab_workspace.session_guard").setup_autosave({ interval = 60, notify = false })
 
 		-- 恢复快照后：确保 todo2 已 setup，并补渲染当前 tab 的 buffer。
 		-- 恢复期间 eventignore 会吞掉 BufRead；tcd 又在 buffer 载入之后才生效，

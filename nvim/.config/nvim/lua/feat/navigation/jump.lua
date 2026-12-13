@@ -1,53 +1,47 @@
--- 跳转落点守卫
+-- 跳转落点守卫。
 --
--- 痛点：焦点在插件的「状态窗口」里（sqmeow 的抽屉/表格、neo-tree 等），
--- 打开文件或 LSP 跳转会把目标文件塞进这个窗口，插件的界面被顶掉。
--- Neovim 的 'winfixbuf' 只能拒绝（E1513），不能改道。
+-- 痛点：焦点在插件的「状态窗口」里（sqmeow 的抽屉/表格、neo-tree 等），打开文件或 LSP
+-- 跳转会把目标文件塞进这个窗口，插件界面被顶掉。'winfixbuf' 只能拒绝（E1513），不能改道。
 --
 -- 做法：
---   * 插件侧把自己的窗口设为 'winfixbuf'，于是「原地被替换」再也不可能发生，
---     最差也只是报一个 E1513。
---   * 这里给会「跳到当前位置」的入口改道：跳转前先把焦点挪到最近用过的普通
---     编辑窗口，Neovim 自己就不会去动插件窗口。
---   * 插件 buffer 被 wipe 之后，锁在窗口上的 'winfixbuf' 要解开，否则那个窗口
---     会变成再也打不开文件的死窗口。
-
+--   * 插件侧把状态窗口设为 'winfixbuf'，于是「原地被替换」不可能发生，最差只是 E1513；
+--   * 这里在会「跳到当前位置」的入口改道：跳转前把焦点挪到最近用过的普通编辑窗口，
+--     Neovim 自己就不会去动状态窗口；
+--   * 状态 buffer 被 wipe 后要把锁在窗口上的 'winfixbuf' 解开，否则那个窗口会变成
+--     再也打不开文件的死窗口。
+--
+-- 补丁面刻意压到最小：只托住「当前窗口换 buffer」的两个入口（因为 sqmeow 等插件自己
+-- 设了 winfixbuf，没有别的事件钩子能在 E1513 之前介入），加 LSP 的 _show_document。
+-- 都可以用 vim.g.nav_jump_patch = false 关掉。
 local M = {}
 
 local api = vim.api
-local tw_util = require("tab_workspace.util")
+local spec = require("feat.navigation.spec")
 
---- 由本模块识别的、需要保护的窗口（插件状态窗口）。
----@param ft string
----@return boolean
-local function is_state_filetype(ft)
-	return ft == "sqmeow-drawer" or ft == "sqmeow-result" or ft == "sqmeow-help" or ft == "neo-tree" or ft == "NvimTree"
-end
-
---- 窗口是否是「状态窗口」：插件自己锁了它，或它显示的是插件界面。
+--- 窗口是否是「状态窗口」：插件自己锁了它，或它显示的是声明为 focus = "redirect" 的界面。
 ---@param win integer
 ---@return boolean
 function M.is_state_window(win)
-	if not api.nvim_win_is_valid(win) then
+	if type(win) ~= "number" or not api.nvim_win_is_valid(win) then
 		return false
 	end
 	if vim.fn.exists("&winfixbuf") == 1 and vim.wo[win].winfixbuf then
 		return true
 	end
-	local ok, ft = pcall(function()
-		return vim.bo[api.nvim_win_get_buf(win)].filetype
+	local ok, state = pcall(function()
+		return spec.is_state_buf(api.nvim_win_get_buf(win))
 	end)
-	return ok and is_state_filetype(ft)
+	return ok and state
 end
 
 --- 窗口是否可以充当跳转落点：普通 split，显示的是一个普通文件 buffer。
 ---@param win integer
 ---@return boolean
 local function is_editor(win)
-	if not api.nvim_win_is_valid(win) then
+	if type(win) ~= "number" or not api.nvim_win_is_valid(win) then
 		return false
 	end
-	if tw_util.is_float_win(win) then
+	if api.nvim_win_get_config(win).relative ~= "" then
 		return false
 	end
 	if M.is_state_window(win) then
@@ -59,13 +53,11 @@ local function is_editor(win)
 	return ok and buftype == ""
 end
 
---- 最近一次停留过的普通编辑窗口。跳转优先落在它上面，其次才是别的编辑窗口。
+--- 最近一次停留过的普通编辑窗口。跳转优先落在它上面。
 ---@type integer|nil
 local last_editor = nil
 
---- 找跳转落点。
---- 找跳转落点。`create` 为真时，实在没有编辑窗口就新开一个（不开在插件侧边
---- 栏那一侧，免得把布局挤乱）。
+--- 找跳转落点。`create` 为真时，实在没有编辑窗口就新开一个（不开在侧边栏那一侧）。
 ---@param create? boolean
 ---@return integer|nil
 function M.editing_window(create)
@@ -104,9 +96,7 @@ function M.to_editor(create)
 	return true
 end
 
---- 「在当前窗口显示这个 buffer」：焦点在状态窗口时改成「在编辑区显示」。
---- 插件自己发的跳转（执行流、位置列表之类）走的就是这条路，
---- 不必每个调用点自己写守卫。
+--- 改道后重试一次「在当前窗口显示这个 buffer」。
 ---@param set_buf fun(buf: integer)
 ---@param buf integer
 ---@return boolean redirected
@@ -118,7 +108,7 @@ local function retry_in_editor(set_buf, buf)
 	return true
 end
 
---- 把「当前窗口换 buffer」的调用兜起来：被 'winfixbuf' 顶回来时不是报 E1513，
+--- 把「当前窗口换 buffer」的入口兜起来：被 'winfixbuf' 顶回来时不是报 E1513，
 --- 而是把落点换到编辑区重试一次。
 local function guard_buffer_switches()
 	local set_current_buf = api.nvim_set_current_buf
@@ -129,7 +119,7 @@ local function guard_buffer_switches()
 			return
 		end
 		if not tostring(err):match("E1513") or not retry_in_editor(set_current_buf, buf) then
-			error(err, 0)
+			error(err, 1)
 		end
 	end
 
@@ -148,16 +138,26 @@ local function guard_buffer_switches()
 		if not tostring(err):match("E1513") or not retry_in_editor(function(b)
 			set_win_buf(0, b)
 		end, buf) then
-			error(err, 0)
+			error(err, 1)
 		end
+	end
+
+	M._unpatch_switches = function()
+		api.nvim_set_current_buf = set_current_buf
+		api.nvim_win_set_buf = set_win_buf
+		M._unpatch_switches = nil
 	end
 end
 
---- LSP 的跳转入口（`:help vim.lsp.util.show_document()`）自己决定把 buffer 塞进
---- 当前窗口，所以在这里先改道。
+--- LSP 跳转入口（:help vim.lsp.util.show_document()）自己决定把 buffer 塞进当前窗口，
+--- 所以在这里先改道。私有 API，用存在性 + 参数个数做前置校验，不满足就不装。
 local function redirect_show_document()
 	local orig = vim.lsp.util._show_document
-	if not orig then
+	if type(orig) ~= "function" then
+		return
+	end
+	local info = debug.getinfo(orig, "u")
+	if not info or (info.nparams or 0) < 3 then
 		return
 	end
 	---@diagnostic disable-next-line: duplicate-set-field
@@ -171,17 +171,15 @@ local function redirect_show_document()
 	end
 end
 
---- 记住窗口归属：sqmeow 的窗口在插件自己锁上之后才可能已经不是插件 buffer
---- （buffer 被 wipe、`:bdelete!` 之类），这时候补一次解锁。
-local function watch_locks()
+--- 记住窗口归属：状态 buffer 被 wipe 之后，补一次 'winfixbuf' 解锁。
+local function watch_windows()
 	local ours = {}
 
 	api.nvim_create_autocmd({ "BufWinEnter", "WinEnter" }, {
-		group = api.nvim_create_augroup("CustomJumpRedirect", { clear = false }),
+		group = api.nvim_create_augroup("NavJumpRedirect", { clear = false }),
 		callback = function()
 			local win = api.nvim_get_current_win()
-			local ft = vim.bo[api.nvim_win_get_buf(win)].filetype
-			if is_state_filetype(ft) then
+			if M.is_state_window(win) then
 				ours[win] = true
 			elseif ours[win] then
 				ours[win] = nil
@@ -196,7 +194,7 @@ local function watch_locks()
 	})
 
 	api.nvim_create_autocmd("WinClosed", {
-		group = api.nvim_create_augroup("CustomJumpRedirect", { clear = false }),
+		group = api.nvim_create_augroup("NavJumpRedirect", { clear = false }),
 		callback = function(args)
 			local win = tonumber(args.match)
 			ours[win] = nil
@@ -212,9 +210,21 @@ function M.setup()
 		return
 	end
 	M._set_up = true
-	watch_locks()
+
+	watch_windows()
+
+	if vim.g.nav_jump_patch == false then
+		return
+	end
 	redirect_show_document()
 	guard_buffer_switches()
+end
+
+--- 测试用：卸载对 api 的包装。
+function M._teardown()
+	if M._unpatch_switches then
+		M._unpatch_switches()
+	end
 end
 
 return M

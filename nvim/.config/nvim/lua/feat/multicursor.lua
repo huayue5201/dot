@@ -28,6 +28,7 @@ end
 --- 清除本 buffer 的所有多余光标（<Esc> 的清理由 boot.keymaps 负责）
 function M.clear()
 	vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+	vim.api.nvim_exec_autocmds("User", { pattern = "MulticursorChanged" })
 end
 
 --- 在当前位置放一个光标，再让它执行一次移动；带 count 时重复放置

@@ -18,7 +18,7 @@ return {
 			driver = "macism",
 			macism = { ascii = "com.apple.keylayout.ABC" },
 			-- 离开 nvim 恢复输入法、回来继续自动切（替代原 feat/ime 的焦点逻辑）
-			focus_event = true,
+			focus_event = false,
 		})
 	end,
 }

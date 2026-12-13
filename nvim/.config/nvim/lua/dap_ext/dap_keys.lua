@@ -193,6 +193,130 @@ local function set_debuglog()
 	end)
 end
 
+--- 当前 buffer 上所有断点的行号（原生断点 + dap-extensions 自定义断点），升序去重。
+--- 全项目所有断点（原生断点 + dap-extensions 自定义断点），按文件路径、行号排序。
+--- 同一文件的断点按行号相邻，所以「先把当前文件跳完，再跨文件」是排序的自然结果。
+---@return { bufnr: integer, line: integer, path: string }[]
+function M.all_breakpoints()
+	local seen, entries = {}, {}
+
+	local function add(bufnr, line)
+		if type(bufnr) ~= "number" or bufnr == 0 or type(line) ~= "number" then
+			return
+		end
+		local key = bufnr .. ":" .. line
+		if seen[key] then
+			return
+		end
+		seen[key] = true
+		entries[#entries + 1] = {
+			bufnr = bufnr,
+			line = line,
+			path = vim.api.nvim_buf_get_name(bufnr),
+		}
+	end
+
+	local ok, bps = pcall(function()
+		return require("dap.breakpoints").get()
+	end)
+	if ok and type(bps) == "table" then
+		for bufnr, list in pairs(bps) do
+			for _, bp in ipairs(list) do
+				add(bufnr, bp.line)
+			end
+		end
+	end
+
+	-- 函数/数据/硬件/列断点只存在 dap-extensions 的注册表中；
+	-- 函数/数据断点没有 bufnr，不参与文件跳转。
+	local ok_mgr, manager = pcall(require, "dap-extensions.manager")
+	if ok_mgr and type(manager.list_breakpoints) == "function" then
+		local ok_list, list = pcall(manager.list_breakpoints)
+		if ok_list and type(list) == "table" then
+			for _, bp in ipairs(list) do
+				local cfg = bp.config or {}
+				add(cfg.bufnr, cfg.line)
+			end
+		end
+	end
+
+	table.sort(entries, function(a, b)
+		if a.path ~= b.path then
+			return a.path < b.path
+		end
+		return a.line < b.line
+	end)
+	return entries
+end
+
+--- 当前 buffer 上所有断点的行号（原生断点 + dap-extensions 自定义断点），升序去重。
+---@param bufnr? integer
+---@return integer[]
+function M.buffer_breakpoint_lines(bufnr)
+	bufnr = (bufnr and bufnr ~= 0) and bufnr or vim.api.nvim_get_current_buf()
+	local lines = {}
+	for _, bp in ipairs(M.all_breakpoints()) do
+		if bp.bufnr == bufnr then
+			lines[#lines + 1] = bp.line
+		end
+	end
+	return lines
+end
+
+--- 跳到下一个 / 上一个断点：先跳完当前文件，再跨 buffer，越界回绕。
+---@param direction integer 1=下一个，-1=上一个
+---@return boolean moved
+function M.jump_breakpoint(direction)
+	local entries = M.all_breakpoints()
+	if #entries == 0 then
+		vim.notify("没有任何断点", vim.log.levels.INFO)
+		return false
+	end
+
+	local cur = {
+		path = vim.api.nvim_buf_get_name(0),
+		line = vim.api.nvim_win_get_cursor(0)[1],
+	}
+
+	local function before(a, b)
+		if a.path ~= b.path then
+			return a.path < b.path
+		end
+		return a.line < b.line
+	end
+
+	local target
+	if direction > 0 then
+		for _, e in ipairs(entries) do
+			if before(cur, e) then
+				target = e
+				break
+			end
+		end
+		target = target or entries[1]
+	else
+		for i = #entries, 1, -1 do
+			if before(entries[i], cur) then
+				target = entries[i]
+				break
+			end
+		end
+		target = target or entries[#entries]
+	end
+
+	-- 目标 buffer 已在当前 tab 的其它窗口显示就切过去，否则在当前窗口换 buffer
+	local win = vim.fn.bufwinid(target.bufnr)
+	if win ~= -1 and win ~= vim.api.nvim_get_current_win() then
+		vim.api.nvim_set_current_win(win)
+	elseif target.bufnr ~= vim.api.nvim_get_current_buf() then
+		vim.api.nvim_win_set_buf(0, target.bufnr)
+	end
+
+	vim.api.nvim_win_set_cursor(0, { target.line, 0 })
+	pcall(vim.cmd, "normal! zv")
+	return true
+end
+
 function M.setup()
 	local dap = require("dap")
 	local dap_ext = require("dap-extensions")
@@ -396,6 +520,15 @@ function M.setup()
 		dap.list_breakpoints()
 		vim.cmd("copen")
 	end, { desc = "[D]ap [L]ist breakpoints (quickfix)" })
+
+	-- 在所有 buffer 的断点之间跳转（含 dap-extensions 自定义断点），先当前文件再跨文件
+	-- 注: ]b / [b 已被 bufferline 占用（切换 buffer），断点用大写 ]B / [B
+	vim.keymap.set("n", "]B", function()
+		M.jump_breakpoint(1)
+	end, { desc = "下一个断点（跨 buffer）" })
+	vim.keymap.set("n", "[B", function()
+		M.jump_breakpoint(-1)
+	end, { desc = "上一个断点（跨 buffer）" })
 
 	-- REPL / Eval 相关映射
 	vim.keymap.set("n", "<leader>dve", "<cmd>DapEval<cr>", { desc = "[D]ap [E]val expression" })

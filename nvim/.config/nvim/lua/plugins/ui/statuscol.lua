@@ -17,6 +17,7 @@ return {
 			-- setopt 写入的全局默认值，多出整块行号/符号列把内容右推）。
 			ft_ignore = {
 				"sqmeow-drawer",
+				"sqmeow-result",
 				"neo-tree",
 				"todo2drawer",
 				"NvimTree",
@@ -34,6 +35,7 @@ return {
 				"ask-agent-dashboard",
 				"OverseerOutput",
 				"OverseerList",
+				"atone",
 			},
 			-- 每行同类 sign 只显示 1 个；colwidth = 1，配合插件「去掉图标内空白」
 			-- 的行为（sign_text:gsub('%s','')），像 " " 这种带尾随空格的图标

@@ -93,7 +93,7 @@ return {
 				},
 				-- 要权限（改文件、跑命令的最常见卡点）
 				permission = {
-					text = "⚠ {name} 请求权限：允许/拒绝要在它自己的终端里点{msg}",
+					text = "󰭺 {name} 请求权限：允许/拒绝要在它自己的终端里点{msg}",
 					level = "WARN",
 					sound = true,
 				},
@@ -148,7 +148,7 @@ return {
 					header = "🤖", -- nf-md-robot
 					-- 状态栏 / 面板里每个 agent 的状态标记
 					state = {
-						blocked = "⚠", -- 等你确认/回答
+						blocked = " ", -- 等你确认/回答
 						done = "✓", -- 完成且未确认
 						error = "✗",
 						working = "◐", -- 有 spinner 时用 spinner 帧
@@ -165,7 +165,6 @@ return {
 						collapsed = "▸",
 						expanded = "▾",
 						leaf = "·",
-						vertical = "", -- 竖直导轨
 						branch = "┆", -- 中间的竖直分叉
 						corner = "╰", -- 最后一个子项的圆角
 						horizontal = "┄", -- 横向连接

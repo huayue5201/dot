@@ -15,7 +15,7 @@
 | -------------------- | --------------------------------------------------- | ---- |
 | [`ai/`](ai/)         | AI 对话 / 补全 / 外部 agent                         | 3    |
 | [`lsp/`](lsp/)       | LSP、格式化、诊断、quickfix                         | 11   |
-| [`dap/`](dap/)       | 调试器与容器开发                                    | 10   |
+| [`dap/`](dap/)       | 调试器与容器开发                                    | 11   |
 | [`git/`](git/)       | git 界面、diff、冲突、PR                            | 8    |
 | [`ui/`](ui/)         | 界面外壳：状态列、标签栏、侧栏、取景器、主题        | 24   |
 | [`editor/`](editor/) | 编辑动作：补全、环绕、跳转、滚动动画                | 28   |
@@ -58,6 +58,7 @@
 | [dap/nvim-dap-cortex-debug.lua](dap/nvim-dap-cortex-debug.lua) | jedrzejboczar/nvim-dap-cortex-debug | 嵌入式 ARM / cortex-debug          |
 | [dap/nvim-dap-disasm.lua](dap/nvim-dap-disasm.lua)             | Jorenar/nvim-dap-disasm             | 反汇编视图                         |
 | [dap/nvim-dap-image.lua](dap/nvim-dap-image.lua)               | dav1d-wright/nvim-dap-image         | 调试时查看图像变量                 |
+| [dap/nvim-dap-memview.lua](dap/nvim-dap-memview.lua)           | rabrooks/nvim-dap-memview           | 内存 hex dump（`<leader>dm`）      |
 | [dap/nvim-dap-extensions.lua](dap/nvim-dap-extensions.lua)     | 本地                                | 自定义断点/变量扩展                |
 | [dap/nvim-dev-container.lua](dap/nvim-dev-container.lua)       | esensar/nvim-dev-container          | 读 `.devcontainer.json` 进容器开发 |
 

@@ -23,7 +23,7 @@ return {
 			grug_far.get_instance("explorer"):update_input_values(prefills, false)
 		end
 
-		-- filesystem 与 workspace 源共用键位：两个树操作的是同一批真实路径
+		-- filesystem 源的键位
 		local fs_maps = {
 			["o"] = "open_and_close",
 			["<cr>"] = "open_and_close",
@@ -68,8 +68,6 @@ return {
 			-- ========== 基础设置 ==========
 			sources = {
 				"filesystem",
-				-- 多根源（主根 + 辅助根）：模块在 ~/neovim-plugins/tab-workspace.nvim/lua/tab_workspace/integrations/neo_tree.lua
-				"tab_workspace.integrations.neo_tree",
 				-- "buffers",
 				"git_status",
 				"document_symbols",
@@ -87,7 +85,6 @@ return {
 				statusline = false,
 				sources = {
 					{ source = "filesystem" },
-					{ source = "workspace" },
 					-- { source = "buffers" },
 					{ source = "git_status" },
 					{ source = "document_symbols" },
@@ -130,32 +127,6 @@ return {
 				},
 				window = {
 					mappings = fs_maps,
-				},
-			},
-
-			-- ========== 多根源（主根 + 辅助根）==========
-			-- 根由 tab_workspace.roots 管理（<leader>lw+ / <leader>lw-），
-			-- 顶层是并排的根目录，展开后与 filesystem 源完全一致。
-			workspace = {
-				-- cwd 只有一个，多根不跟着 cwd 跑
-				bind_to_cwd = false,
-				filtered_items = {
-					show_hidden_count = false,
-					never_show = {
-						".DS_Store",
-					},
-				},
-				window = {
-					mappings = fs_maps,
-				},
-				renderers = {
-					-- defaults.renderers.directory 本来就含 indent 列（折叠箭头在里面），
-					-- 只能在它后面插入标记列；再自己加一个 indent 会多出一列折叠图标
-					directory = (function()
-						local components = vim.deepcopy(require("neo-tree.defaults").renderers.directory)
-						table.insert(components, 2, { "workspace_badge" })
-						return components
-					end)(),
 				},
 			},
 
@@ -251,7 +222,7 @@ return {
 		-- 原因：filter.show_filter 开头会无条件调用
 		--   renderer.get_expanded_nodes(state.tree) 记录"过滤前的展开项"，
 		-- 但窗口的 state 与树可能脱节（state 由 winid 新建、刚切 tab、
-		-- 自定义 workspace 源空根 navigate、renderer.show_nodes 因 tab 不匹配早退等），
+		-- 刚切 tab、窗口 state 与树脱节等），
 		-- 此时 state.tree 为 nil，renderer 里 tree:get_nodes() 直接报错。
 		-- 这里只做一层守卫：拦住同一次崩溃并打印现场信息（方便判断触发场景），
 		-- 其余行为完全交给原实现。确认上游修好后整段可删。
@@ -279,7 +250,6 @@ return {
 		-- ========== 快捷键映射 ==========
 		vim.keymap.set("n", "<leader>ef", "<Cmd>Neotree toggle<CR>")
 		vim.keymap.set("n", "<leader>ee", "<Cmd>Neotree filesystem reveal<CR>")
-		vim.keymap.set("n", "<leader>ew", "<Cmd>Neotree workspace toggle<CR>")
 		-- vim.keymap.set("n", "<leader>eb", "<Cmd>Neotree buffers toggle<CR>")
 		vim.keymap.set("n", "<leader>eg", "<Cmd>Neotree git_status toggle<CR>")
 		vim.keymap.set("n", "<leader>es", "<Cmd>Neotree document_symbols toggle<CR>")

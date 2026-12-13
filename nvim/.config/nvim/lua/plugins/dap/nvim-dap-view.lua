@@ -2,10 +2,8 @@
 -- https://github.com/igorlfs/nvim-dap-view
 
 return {
-	dir = "~/neovim-plugins/nvim-dap-view",
-	name = "nvim-dap-view",
+	"igorlfs/nvim-dap-view",
 	dependencies = { "mfussenegger/nvim-dap", { dir = "~/neovim-plugins/nvim-dap-extensions" } },
-	-- event = "VeryLazy",
 	config = function()
 		require("dap-view").setup({
 			-----------------------------------------------------------
@@ -21,6 +19,7 @@ return {
 					"scopes",
 					"exceptions",
 					"breakpoints",
+					"dap_ext_breakpoints", -- dap-extensions 自定义断点（fn/data/hw/col）
 					"threads",
 					"disassembly",
 					"repl",
@@ -81,16 +80,10 @@ return {
 			-----------------------------------------------------------
 			-- 渲染配置：接入自定义断点（function / data / hw / column）
 			-----------------------------------------------------------
+			-- 自定义断点（function / data / hw / column）不再通过 get_extra 混入断点视图，
+			-- 改由 dap-extensions 注册 "dap_ext_breakpoints" 自定义视图（见上面 sections）。
 			render = {
-				breakpoints = {
-					get_extra = function()
-						local ok, integration = pcall(require, "dap-extensions.integration")
-						if not ok then
-							return {}
-						end
-						return integration.get_view_entries()
-					end,
-				},
+				breakpoints = {},
 			},
 
 			-----------------------------------------------------------
@@ -151,8 +144,9 @@ return {
 		})
 
 		-- 切换 DAP 视图显示/隐藏
+		-- 传 true：默认布局下 console 是独立窗口，不隐藏它的话关闭视图后终端会遗留下来
 		vim.keymap.set("n", "<leader>du", function()
-			require("dap-view").toggle()
+			require("dap-view").toggle(true)
 		end, { desc = "DAP: 切换调试视图" })
 
 		-- 智能添加监视表达式：

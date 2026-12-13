@@ -39,9 +39,21 @@ local function kanagawa(opts)
 	end
 end
 
+local function vsc(mode)
+	return function()
+		require("visual_studio_code").setup({ mode = mode })
+	end
+end
+
 local function nightowl(opts)
 	return function()
 		require("night-owl").setup(opts)
+	end
+end
+
+local function bladerunner(opts)
+	return function()
+		require("blade-runner").setup(opts)
 	end
 end
 
@@ -112,6 +124,25 @@ return {
 		note = "浅色",
 	},
 
+	-- visual_studio_code：VSCode 风，明/暗两种
+	{
+		id = "vsc-dark",
+		label = "VSCode Dark",
+		family = "visual_studio_code",
+		cs = "visual_studio_code",
+		bg = "dark",
+		setup = vsc("dark"),
+	},
+	{
+		id = "vsc-light",
+		label = "VSCode Light",
+		family = "visual_studio_code",
+		cs = "visual_studio_code",
+		bg = "light",
+		setup = vsc("light"),
+		note = "浅色",
+	},
+
 	-- night-owl（本地 fork）
 	{
 		id = "night-owl",
@@ -127,5 +158,21 @@ return {
 			transparent_background = false,
 			dim_inactive = true,
 		}),
+	},
+
+	-- blade-runner：霓虹 noir 单暗色主题（Ghostty 有配套 bloom shader）
+	{
+		id = "blade-runner",
+		label = "Blade Runner",
+		family = "blade-runner",
+		cs = "blade-runner",
+		bg = "dark",
+		setup = bladerunner({
+			rainbow_brackets = true,
+			sql_strings = true,
+			transparent = false,
+			terminal_colors = true,
+		}),
+		note = "霓虹 noir；配合 Ghostty shader 有 bloom",
 	},
 }

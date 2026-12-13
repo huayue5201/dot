@@ -2,6 +2,7 @@ local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
 vim.keymap.set("n", "<Esc>", function()
 	-- 1. 清除 multicursor 的视觉标记
 	vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+	vim.api.nvim_exec_autocmds("User", { pattern = "MulticursorChanged" })
 	-- 2. 清除搜索高亮
 	vim.cmd("nohlsearch")
 end)
@@ -134,6 +135,11 @@ local function close_buffer()
 	-- 再删 buffer；没有可选的就留一个空 buffer，窗口本身不被销毁。
 	local alt = vim.fn.bufnr("#")
 	if alt ~= -1 and alt ~= buf and vim.api.nvim_buf_is_valid(alt) and vim.bo[alt].buflisted then
+		-- 状态窗口（noice / 插件面板）会设 'winfixbuf'，此时 :buffer 会报 E1513。
+		-- 反正接下来就把这个 buffer 删掉、窗口换到别的 buffer，先解锁再切。
+		if vim.fn.exists("&winfixbuf") == 1 and vim.wo[0].winfixbuf then
+			vim.wo[0].winfixbuf = false
+		end
 		vim.cmd("buffer " .. alt)
 	end
 	require("tab_workspace").close_buffer(buf)
@@ -194,24 +200,21 @@ vim.keymap.set("n", "<leader>ltl", ":+tabmove<CR>", {
 
 vim.keymap.set("n", "<leader>ltq", "<cmd>tabclose<cr>", {
 	silent = true,
-	desc = "Tab: 关闭（快照会自动存，工作空间版见 <leader>lwq）",
+	desc = "Tab: 关闭（快照会自动存，项目版见 <leader>lwq）",
 })
 vim.keymap.set("n", "<leader>lwp", function()
 	require("tab_workspace").toggle_root_pin()
-end, { silent = true, desc = "工作空间: 锁定根目录 / 解锁（自动跟随）" })
-vim.keymap.set("n", "<leader>lw+", function()
-	require("tab_workspace").attach_root()
-end, { silent = true, desc = "工作空间: 附加辅助根（多根，cwd 仍是主根）" })
-vim.keymap.set("n", "<leader>lw-", function()
-	require("tab_workspace").detach_root()
-end, { silent = true, desc = "工作空间: 移除辅助根" })
+end, { silent = true, desc = "项目: 锁定根目录 / 解锁（自动跟随）" })
+vim.keymap.set("n", "<leader>lwa", function()
+	require("tab_workspace").new_project()
+end, { silent = true, desc = "项目: 打开/新建（新 tab）" })
 vim.keymap.set("n", "<leader>lwq", function()
-	require("tab_workspace").close_workspace()
-end, { silent = true, desc = "工作空间: 关闭（先存快照，再关掉它的所有 tab）" })
+	require("tab_workspace").close_project()
+end, { silent = true, desc = "项目: 关闭当前 tab（先存快照）" })
 -- 不注入 select：tab_workspace 默认用 vim.ui.select，也就是 ui-menu.nvim 的浮窗菜单
 vim.keymap.set("n", "<leader>lwl", function()
 	require("tab_workspace").picker()
-end, { silent = true, desc = "工作空间: 列表 / 切换 / 新建 / 加项目 / 改名 / 删除" })
+end, { silent = true, desc = "项目: 列表 / 打开 / 新建 / 改名 / 忘记" })
 vim.keymap.set("n", "<leader>lto", "<cmd>tabonly<cr>", { silent = true, desc = "Tab: 关闭其他 tab" })
 
 -- 🎨 主题：:Theme 列表 / 直接切，记忆文件在 stdpath("state")/theme.json（见 lua/feat/theme/）
@@ -271,25 +274,23 @@ vim.keymap.set("n", "<leader>yt", function()
 	print("Copied: " .. vim.fn.expand("%:t"))
 end, { silent = true, desc = "Path: copy filename" })
 
--- 🪟 Window management
--- vim.keymap.set("n", "<Leader>caw", function()
--- 	local nav = require("feat.navigation")
--- 	local cur_win = vim.api.nvim_get_current_win()
--- 	local cur_buf = vim.api.nvim_win_get_buf(cur_win)
--- 	local cur_dir = vim.fn.fnamemodify(vim.fn.bufname(cur_buf), ":p:h")
---
--- 	for _, win in ipairs(vim.api.nvim_list_wins()) do
--- 		if win ~= cur_win then
--- 			local buf = vim.api.nvim_win_get_buf(win)
--- 			local dir = vim.fn.fnamemodify(vim.fn.bufname(buf), ":p:h")
--- 			if dir ~= cur_dir then
--- 				nav.smart_close(win)
--- 			end
--- 		end
--- 	end
---
--- 	print("Deleted windows outside the current directory!")
--- end, { silent = true, desc = "Window: close outside windows" })
+-- 🪟 Window management —— 全部归在 <leader>w 前缀下
+-- 选择/交换窗口：<leader>ww / <leader>wq / <leader>ws（nvim-window-picker 里注册）
+-- 窗口操作 hydra：<leader>wW（which-key 回放 <c-w>，然后 l/h/j/k 移动、s/v 分屏…）
+vim.keymap.set("n", "<leader>wc", function()
+	local n = require("feat.navigation.close").close_outside_dir()
+	if n > 0 then
+		print(("关闭了 %d 个其它目录的窗口"):format(n))
+	end
+end, { silent = true, desc = "窗口: 关闭其它目录的窗口" })
+
+vim.keymap.set("n", "<leader>wo", function()
+	require("feat.navigation.close").close_others()
+end, { silent = true, desc = "窗口: 关闭其它窗口" })
+
+vim.keymap.set("n", "<leader>we", function()
+	vim.cmd("wincmd =")
+end, { silent = true, desc = "窗口: 尺寸均分" })
 
 -- ============================================================================
 -- 终端 / 交换文件（原 after/plugin/keymaps.vim 迁移而来）
@@ -374,3 +375,13 @@ vim.keymap.set(
 	{ silent = true, desc = "Swap: 删除当前文件交换文件" }
 )
 vim.keymap.set("n", "<leader>csD", delete_all_swaps, { silent = true, desc = "Swap: 删除所有交换文件" })
+
+-- 🚪 退出
+-- 原生 ZZ = :x，只关当前窗口，qf / neo-tree / terminal 这些窗口会让它退不出去（ZZ 保持原生不动）。
+-- :conf qa 关掉所有窗口退出，有未保存的 buffer 时弹确认而不是丢弃。
+vim.keymap.set(
+	"n",
+	"<leader>q",
+	"<cmd>conf qa<cr>",
+	{ silent = true, desc = "Quit: 退出 nvim（有修改则确认）" }
+)

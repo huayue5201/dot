@@ -52,9 +52,39 @@ source "$HOME/.zhistdb/sqlite-history.zsh"
 zinit ice depth"1" wait"0" lucid
 zinit light zdharma-continuum/fast-syntax-highlighting
 
-# autosuggestions（延迟加载）
-zinit ice depth"1" wait"0" lucid
+# autosuggestions
+# 1) 插件把 ZSH_AUTOSUGGEST_USE_ASYNC 声明成空变量，但它用 ${+VAR} 判断，
+#    所以实际仍走异步；异步依赖 zle -F 回调，本环境偶发不触发 → 建议时有时无。
+#    这里 unset 掉，走同步模式。
+# 2) 同步模式下会进 _zsh_autosuggest_modify 的 PENDING 守卫：
+#    `(( $PENDING > 0 || $KEYS_QUEUED_COUNT > 0 ))` 直接 return，
+#    而本环境 $PENDING 在输入后不归零，导致永远不取建议。
+#    所以加载完覆盖该函数，去掉这层守卫（其余逻辑保持上游一致）。
+zinit ice depth"1" lucid
 zinit light zsh-users/zsh-autosuggestions
+unset ZSH_AUTOSUGGEST_USE_ASYNC
+_zsh_autosuggest_modify() {
+  local -i retval
+  local orig_buffer="$BUFFER"
+  local orig_postdisplay="$POSTDISPLAY"
+  POSTDISPLAY=
+  _zsh_autosuggest_invoke_original_widget "$@"
+  retval=$?
+  emulate -L zsh
+  if [[ "$BUFFER" = "$orig_buffer"* && "$orig_postdisplay" = "${BUFFER:$#orig_buffer}"* ]]; then
+    POSTDISPLAY="${orig_postdisplay:$(($#BUFFER - $#orig_buffer))}"
+    return $retval
+  fi
+  if (( ${+_ZSH_AUTOSUGGEST_DISABLED} )); then
+    return $retval
+  fi
+  if (( $#BUFFER > 0 )); then
+    if [[ -z "$ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE" ]] || (( $#BUFFER <= $ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE )); then
+      _zsh_autosuggest_fetch
+    fi
+  fi
+  return $retval
+}
 
 # autosuggestions 用 histdb 的建议策略（本目录优先、按使用频率），
 # 没有命中时回落到原来的 history 策略。
@@ -85,6 +115,17 @@ zinit load MichaelAquilina/zsh-auto-notify
 # 用 wait 延迟加载，初始化时会重置键位；fzf 的 ^R 必须等它初始化后再绑定。
 zinit ice depth"1" wait"2" lucid
 zinit load jeffreytse/zsh-vi-mode
+
+# turbo 兜底：zinit 的 wait 依赖 zle -F/sched 回调，本机偶发不触发，
+# 这时 ZINIT_TASKS 会一直挂着，fzf-tab / autopair / auto-notify / zsh-vi-mode
+# 就永远不会加载。首屏后检查一次，还有任务就直接 burst（忽略 wait 延迟）。
+_zinit_turbo_flush() {
+  local -a _pending=( ${ZINIT_TASKS:#'<no-data>'} )
+  (( ${#_pending} )) || return
+  @zinit-scheduler burst
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _zinit_turbo_flush
 
 # 找 fzf 的 key bindings（Homebrew 安装，只有 key-bindings，不含 completion，
 # 避免抢掉 fzf-tab 的 Tab 补全）。

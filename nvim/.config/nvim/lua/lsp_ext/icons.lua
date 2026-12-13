@@ -5,8 +5,8 @@
 -- nf-fa-circle = U+F111，实心圆
 
 return {
-	ERROR = " ",
-	WARN = " ",
-	HINT = " ",
-	INFO = " ",
+	ERROR = " ",
+	WARN = " ",
+	HINT = " ",
+	INFO = " ",
 }

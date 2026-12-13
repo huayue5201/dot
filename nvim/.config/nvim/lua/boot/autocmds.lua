@@ -164,3 +164,44 @@ vim.api.nvim_create_autocmd("InsertEnter", {
 		end
 	end,
 })
+
+-- 新建文件时套用配置目录下的模板：<config>/templates/skeleton.<ext>
+-- （即 ~/.config/nvim/templates/，随 dotfiles 一起管理，换机器无需额外同步）
+-- 同时写入 .html 时刷新模板里的 Last modified
+do
+	local tpl_dir = vim.fn.stdpath("config") .. "/templates"
+	local aug = vim.api.nvim_create_augroup("FileSkeleton", { clear = true })
+	vim.api.nvim_create_autocmd("BufNewFile", {
+		group = aug,
+		pattern = "*",
+		callback = function(args)
+			local ext = vim.fn.fnamemodify(args.file, ":e")
+			if ext == "" then
+				return
+			end
+			local tpl = tpl_dir .. "/skeleton." .. ext
+			if vim.fn.filereadable(tpl) == 1 then
+				vim.cmd("silent 0read " .. vim.fn.fnameescape(tpl))
+			end
+		end,
+	})
+	vim.api.nvim_create_autocmd({ "BufWritePre", "FileWritePre" }, {
+		group = aug,
+		pattern = "*.html",
+		callback = function()
+			local l = math.min(vim.api.nvim_buf_line_count(0), 20)
+			local stamp = os.date("%Y %b %d %H:%M")
+			for i = 1, l do
+				local line = vim.api.nvim_buf_get_lines(0, i - 1, i, false)[1]
+				if line:find("Last modified: ", 1, true) then
+					-- 只替换时间戳，保留行尾的 "-->"; 没有注释尾就整段替换
+					local new, n = line:gsub("(Last modified: ).-%-%->", "%1" .. stamp .. " -->")
+					if n == 0 then
+						new = (line:gsub("(Last modified: ).*", "%1" .. stamp))
+					end
+					vim.api.nvim_buf_set_lines(0, i - 1, i, false, { new })
+				end
+			end
+		end,
+	})
+end

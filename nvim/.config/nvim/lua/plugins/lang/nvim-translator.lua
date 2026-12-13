@@ -8,7 +8,7 @@ return {
 		source_lang = "auto",
 		target_lang = "zh",
 		bilingual = true,
-		engines = { "llm", "google", "baidu" },
+		engines = { "llm", "baidu" },
 		request_timeout = 60000, -- 本地 LLM 推理较慢，放宽整体超时（默认 15s）
 		proxy_url = "", -- 需要代理时填 "socks5://127.0.0.1:1080"
 		llm = {

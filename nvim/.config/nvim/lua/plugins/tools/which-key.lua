@@ -54,6 +54,7 @@ return {
 			{ "<leader>bs", group = "排序" },
 			{ "<leader>cs", group = "交换文件 (swap)" },
 			{ "<leader>dl", group = "断点列表 / 图像" },
+			{ "<leader>dm", group = "内存视图 (dap-memview)" },
 			{ "<leader>dv", group = "DAP 视图 / REPL" },
 			{ "<leader>lt", group = "标签页" },
 			{ "<leader>lw", group = "工作空间 / 项目" },

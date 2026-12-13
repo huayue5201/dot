@@ -125,16 +125,17 @@ return {
 			-- `- [ ]` 第一个活跃状态、`- [d]` doing、`- [b]` blocked、`- [x]` 完成、`- [>]` 归档
 			-- checkbox 省略时：第一个状态用空格，其余取 label 里第一个没被占用的字母
 			-- （空格 / x / X / > 永远留给终态）；type = incomplete（默认）/ complete / inactive
+			-- 状态色不写 color 时自动跟随主题（默认按 DiagnosticOk / Special / DiagnosticError 取色）
 			status = {
 				cycle = {
-					{ label = "todo", icon = " ", color = "#51cf66" },
-					{ label = "doing", icon = "▶ ", color = "#f5c2e7", checkbox = "d" },
-					{ label = "blocked", icon = "⛔ ", color = "#ff6b6b", checkbox = "b" },
+					{ label = "todo", icon = "󰃶 " },
+					{ label = "doing", icon = " ", checkbox = "d" },
+					{ label = "blocked", icon = "󱠱 ", checkbox = "b" },
 				},
 				-- 终态只允许改显示，语义（完成 / 归档）不变
 				terminal = {
-					completed = { icon = "✔", color = "#868e96" },
-					archived = { icon = "📦", color = "#868e96" },
+					completed = { icon = "✔ " },
+					archived = { icon = " " },
 				},
 			},
 
@@ -217,120 +218,88 @@ return {
 	end,
 	config = function()
 		------------------------------------------------------------------
-		-- 全局映射（插件不再提供默认 <leader>m* 映射，这里手动加入）
+		-- 映射（场景约束）
 		-- 约定：<leader>m<组> 是纯分组前缀（本身不映射，杜绝超时歧义），
 		--       具体动作一律 <leader>m<组><动作>，语义 = 组 + 动作。
-		------------------------------------------------------------------
-		------------------------------------------------------------------
-		-- 高频动作快捷别名（平铺一层）
-		-- 只取分组前缀以外的单字母：mf/mt/ma/mv/ml/mg 是分组，mp 已被 TodoView preview 用掉，
-		-- 所以这里只用 mn / mc / md / mh，不抢分组前缀（否则 maa、mvv 这类进不去）。
-		-- 同一命令只在单键别名处保留一份，分组里不再重复定义。
-		------------------------------------------------------------------
-		-- 键位约定（一套可推导的规则，不是零散记忆）：
-		--   全局 = <leader>m<组><动作>，抽屉单键 == 这个动作字母（大小写一致）。
+		-- 用 todo2.keymaps.map 而不是裸 vim.keymap.set：
+		--   global —— 任何 buffer（入口 / 视图 / 文件 / git / 维护）
+		--   edit   —— 需要「光标处任务」（TODO 行或代码锚点行）
+		--   todo   —— 只在 TODO 文件里（筛选 / 同步当前文件）
+		--   code   —— 只在代码/文本文件里（从代码行建任务 / 绑锚点）
+		-- 规则：抽屉单键 == 这个动作字母（大小写一致）。
 		--   组字母 = 语义域：t 任务 / f 文件 / v 视图 / a 归档 / l 链接 / g git。
-		--   例：抽屉里 D 设到期日  ↔  <leader>mtD；抽屉里 o 预览  ↔  <leader>mvo。
-		vim.keymap.set("n", "<leader>md", "<cmd>Todo<cr>", { desc = "TODO: 入口（任务抽屉）" })
-		vim.keymap.set("n", "<leader>mh", "<cmd>Todo help<cr>", { desc = "TODO: 完整帮助 :h todo2" })
-		vim.keymap.set("n", "<leader>mc", "<cmd>TodoAdd<cr>", { desc = "TODO: 从当前代码行建任务" })
+		--   例：抽屉里 D 设到期日 ↔ <leader>mtD；抽屉里 o 预览 ↔ <leader>mvo。
+		------------------------------------------------------------------
+		local kmap = require("todo2.keymaps")
 
-		-- ── 任务组 mt-（末位 == 抽屉键）────────────────────────────
-		vim.keymap.set("n", "<leader>mts", "<cmd>TodoStatus<cr>", { desc = "选择任务状态（抽屉 s）" })
-		vim.keymap.set("n", "<leader>mtt", "<cmd>TodoTag<cr>", { desc = "编辑标签（抽屉 t）" })
-		vim.keymap.set("n", "<leader>mtD", "<cmd>TodoDue<cr>", { desc = "设/清到期日（抽屉 D）" })
-		vim.keymap.set("n", "<leader>mtS", "<cmd>TodoStart<cr>", { desc = "设/清开始日（抽屉 S）" })
-		vim.keymap.set(
-			"n",
-			"<leader>mtC",
-			"<cmd>TodoCalendar<cr>",
-			{ desc = "打开项目月历（抽屉 C 里点选日期）" }
-		)
-		vim.keymap.set(
-			"n",
-			"<leader>mti",
-			"<cmd>TodoSet<cr>",
-			{ desc = "属性面板 状态/标签/开始/到期（抽屉 i）" }
-		)
-		vim.keymap.set("n", "<leader>mte", "<cmd>TodoTask rename<cr>", { desc = "改任务标题（抽屉 e）" })
-		vim.keymap.set("n", "<leader>mtE", "<cmd>TodoTask desc<cr>", { desc = "编辑任务正文（抽屉 E）" })
-		vim.keymap.set(
-			"n",
-			"<leader>mtc",
-			"<cmd>TodoContext<cr>",
-			{ desc = "复制任务上下文 Markdown（抽屉 c）" }
-		)
-		-- 把当前任务派给 ask-agent（上下文 + 代码锚点 + 完成回写）
-		vim.keymap.set("n", "<leader>mta", function()
-			require("todo2.integrations.ask_agent").ask()
-		end, { desc = "任务派给 agent（抽屉 K / 行内 \\a）" })
-		vim.keymap.set("n", "<leader>mtl", "<cmd>TodoLink<cr>", { desc = "把代码位置关联到任务" })
-		vim.keymap.set("n", "<a-j>", "<cmd>TodoJump<cr>", { desc = "TODO ↔ 代码跳转" })
-		vim.keymap.set("n", "<leader>mtf", "<cmd>TodoFilter<cr>", { desc = "筛选（抽屉 f）" })
-		vim.keymap.set("n", "<leader>mtF", "<cmd>TodoFilter!<cr>", { desc = "清除筛选（抽屉 F）" })
-		vim.keymap.set("n", "<leader>mtO", "<cmd>TodoSort<cr>", { desc = "同级按状态排序（抽屉 O）" })
-		vim.keymap.set("n", "<leader>mtw", "<cmd>TodoFilter due:week<cr>", { desc = "预设筛选：本周到期" })
-		vim.keymap.set("n", "<leader>mto", "<cmd>TodoFilter due:overdue<cr>", { desc = "预设筛选：已过期" })
+		local function map(lhs, rhs, desc)
+			kmap.map(lhs, rhs, { desc = "TODO: " .. desc })
+		end
+		local function edit(lhs, rhs, desc)
+			kmap.map(lhs, rhs, { desc = "TODO: " .. desc, scope = "edit" })
+		end
+		local function todo(lhs, rhs, desc)
+			kmap.map(lhs, rhs, { desc = "TODO: " .. desc, scope = "todo" })
+		end
+		local function code(lhs, rhs, desc)
+			kmap.map(lhs, rhs, { desc = "TODO: " .. desc, scope = "code" })
+		end
 
-		-- ── 视图组 mv-（末位 == 抽屉键）────────────────────────────
-		vim.keymap.set(
-			"n",
-			"<leader>mvo",
-			"<cmd>TodoView float<cr>",
-			{ desc = "浮窗预览 TODO 文件（抽屉 o）" }
-		)
-		vim.keymap.set(
-			"n",
-			"<leader>mvP",
-			"<cmd>TodoView preview<cr>",
-			{ desc = "智能预览 TODO/代码（抽屉 P 预览关联代码）" }
-		)
-		vim.keymap.set("n", "<leader>mvs", "<cmd>TodoView split<cr>", { desc = "水平分割打开" })
-		vim.keymap.set("n", "<leader>mvv", "<cmd>TodoView vsplit<cr>", { desc = "垂直分割打开" })
-		vim.keymap.set("n", "<leader>mve", "<cmd>TodoView edit<cr>", { desc = "编辑模式打开" })
-		vim.keymap.set("n", "<leader>mvc", "<cmd>TodoCalendar<cr>", { desc = "项目月历（时间维度视图）" })
-		vim.keymap.set("n", "<leader>mvg", "<cmd>TodoGlobal<cr>", { desc = "全局视图：跨项目活跃任务" })
+		-- 入口 / 维护（任何 buffer）
+		map("<leader>md", "<cmd>Todo<cr>", "入口（任务抽屉）")
+		map("<leader>mh", "<cmd>Todo help<cr>", "完整帮助 :h todo2")
 
-		-- ── 文件组 mf-（末位 == 抽屉键；文件头上的 a/r/d）──────────
-		vim.keymap.set("n", "<leader>mfa", "<cmd>TodoFile new<cr>", { desc = "新建 TODO 文件（抽屉 a）" })
-		vim.keymap.set("n", "<leader>mfr", "<cmd>TodoFile rename<cr>", { desc = "重命名文件（抽屉 r）" })
-		vim.keymap.set(
-			"n",
-			"<leader>mfd",
-			"<cmd>TodoFile delete<cr>",
-			{ desc = "删除文件（抽屉在文件头按 d）" }
-		)
+		-- 从代码行出发（只在代码/文本文件里）
+		code("<leader>mc", "<cmd>TodoAdd<cr>", "从当前代码行建任务")
+		code("<leader>mtl", "<cmd>TodoLink<cr>", "把代码位置关联到任务")
 
-		-- ── 归档组 ma- ────────────────────────────────────────────
-		vim.keymap.set("n", "<leader>max", "<cmd>TodoArchive<cr>", { desc = "归档任务组（抽屉 x）" })
-		vim.keymap.set("n", "<leader>mau", "<cmd>TodoUnarchive<cr>", { desc = "恢复归档任务" })
-		vim.keymap.set("n", "<leader>mav", "<cmd>TodoArchiveView<cr>", { desc = "归档任务树 (QF)" })
-		vim.keymap.set("n", "<leader>maq", "<cmd>TodoArchiveView!<cr>", { desc = "归档任务平铺 (QF)" })
+		-- 「光标处任务」组（TODO 行与代码锚点行通用；末位 == 抽屉键）
+		edit("<leader>mts", "<cmd>TodoStatus<cr>", "选择任务状态（抽屉 s）")
+		edit("<leader>mtt", "<cmd>TodoTag<cr>", "编辑标签（抽屉 t）")
+		edit("<leader>mtD", "<cmd>TodoDue<cr>", "设/清到期日（抽屉 D）")
+		edit("<leader>mtS", "<cmd>TodoStart<cr>", "设/清开始日（抽屉 S）")
+		edit("<leader>mti", "<cmd>TodoSet<cr>", "属性面板 状态/标签/开始/到期（抽屉 i）")
+		edit("<leader>mte", "<cmd>TodoTask rename<cr>", "改任务标题（抽屉 e）")
+		edit("<leader>mtE", "<cmd>TodoTask desc<cr>", "编辑任务正文（抽屉 E）")
+		edit("<leader>mtc", "<cmd>TodoContext<cr>", "复制任务上下文 Markdown（抽屉 c）")
+		edit("<leader>mj", "<cmd>TodoJump<cr>", "TODO ↔ 代码跳转")
+		edit("<leader>max", "<cmd>TodoArchive<cr>", "归档任务组（抽屉 x）")
+		edit("<leader>mlL", "<cmd>TodoRel<cr>", "关联其它项目的任务（抽屉 L）")
 
-		-- ── 链接组 ml- ────────────────────────────────────────────
-		vim.keymap.set("n", "<leader>mla", "<cmd>TodoLinks<cr>", { desc = "全部双链标记 (QF)" })
-		vim.keymap.set("n", "<leader>mlb", "<cmd>TodoLinks!<cr>", { desc = "当前缓冲区双链标记 (LocList)" })
-		-- 跨项目：挑选目标而不是输入 id（抽屉 L 同一入口）
-		vim.keymap.set("n", "<leader>mlL", "<cmd>TodoRel<cr>", { desc = "关联其它项目的任务（抽屉 L）" })
+		-- TODO 文件专属（不在 TODO 文件里就不注册）
+		todo("<leader>mtf", "<cmd>TodoFilter<cr>", "筛选（抽屉 f）")
+		todo("<leader>mtF", "<cmd>TodoFilter!<cr>", "清除筛选（抽屉 F）")
+		todo("<leader>mtw", "<cmd>TodoFilter due:week<cr>", "预设筛选：本周到期")
+		todo("<leader>mto", "<cmd>TodoFilter due:overdue<cr>", "预设筛选：已过期")
+		todo("<leader>mS", "<cmd>TodoSync<cr>", "同步当前 TODO 文件")
+		-- 排序只影响抽屉，用抽屉里的 O；不占全局序列。
 
-		-- ── git 组 mg-（抽屉内 gs/gr/gb 同字母）───────────────────
-		vim.keymap.set(
-			"n",
-			"<leader>mgs",
-			"<cmd>TodoGit sync<cr>",
-			{ desc = "增量同步提交里的任务引用（抽屉 gs）" }
-		)
-		vim.keymap.set(
-			"n",
-			"<leader>mgr",
-			"<cmd>TodoGit review<cr>",
-			{ desc = "提交前自查脏文件里的锚点（抽屉 gr）" }
-		)
-		vim.keymap.set(
-			"n",
-			"<leader>mgb",
-			"<cmd>TodoGit blame<cr>",
-			{ desc = "查任务锚点的提交历史（抽屉 gb）" }
-		)
+		-- 视图组（末位 == 抽屉键；任何 buffer）
+		map("<leader>mvo", "<cmd>TodoView float<cr>", "浮窗预览 TODO 文件（抽屉 o）")
+		map("<leader>mvP", "<cmd>TodoView preview<cr>", "智能预览 TODO/代码（抽屉 P）")
+		map("<leader>mvs", "<cmd>TodoView split<cr>", "水平分割打开")
+		map("<leader>mvv", "<cmd>TodoView vsplit<cr>", "垂直分割打开")
+		map("<leader>mve", "<cmd>TodoView edit<cr>", "编辑模式打开")
+		map("<leader>mvc", "<cmd>TodoCalendar<cr>", "项目月历（时间维度视图）")
+		map("<leader>mvg", "<cmd>TodoGlobal<cr>", "全局视图：跨项目活跃任务")
+
+		-- 文件组（末位 == 抽屉键；文件头上的 a/r/d）
+		map("<leader>mfa", "<cmd>TodoFile new<cr>", "新建 TODO 文件（抽屉 a）")
+		map("<leader>mfr", "<cmd>TodoFile rename<cr>", "重命名文件（抽屉 r）")
+		map("<leader>mfd", "<cmd>TodoFile delete<cr>", "删除文件（抽屉在文件头按 d）")
+
+		-- 归档组（恢复 / 浏览不需要光标任务）
+		map("<leader>mau", "<cmd>TodoUnarchive<cr>", "恢复归档任务")
+		map("<leader>mav", "<cmd>TodoArchiveView<cr>", "归档任务树 (QF)")
+		map("<leader>maq", "<cmd>TodoArchiveView!<cr>", "归档任务平铺 (QF)")
+
+		-- 链接组（任何 buffer；mlb 取当前 buffer 的标记）
+		map("<leader>mla", "<cmd>TodoLinks<cr>", "全部双链标记 (QF)")
+		map("<leader>mlb", "<cmd>TodoLinks!<cr>", "当前缓冲区双链标记 (LocList)")
+
+		-- git 组（抽屉内 gs/gr/gb 同字母；任何 buffer）
+		map("<leader>mgs", "<cmd>TodoGit sync<cr>", "增量同步提交里的任务引用（抽屉 gs）")
+		map("<leader>mgr", "<cmd>TodoGit review<cr>", "提交前自查脏文件里的锚点（抽屉 gr）")
+		map("<leader>mgb", "<cmd>TodoGit blame<cr>", "查任务锚点的提交历史（抽屉 gb）")
 	end,
 }

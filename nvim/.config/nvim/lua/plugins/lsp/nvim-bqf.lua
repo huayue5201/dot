@@ -6,6 +6,9 @@ return {
 		"nvim-treesitter/nvim-treesitter",
 	},
 	config = function()
+		-- FIX(nvim-bqf/treesitter-register-cbs): 预览浮窗关闭时 _unregister_cbs 为 nil
+		require("fix.nvim_bqf_treesitter_highlighter").install()
+
 		-- nvim-bqf 的 `zf` 模式不只调用 fzf 二进制，还依赖 fzf 仓库里的
 		-- Vim 插件（fzf#run / fzf#wrap / fzf#exec）。
 		-- Homebrew 的 fzf 已经自带 plugin/fzf.vim，直接复用，避免为了 Vim 插件

@@ -8,8 +8,12 @@
 -- https://github.com/thesimonho/kanagawa-paper
 -- https://github.com/huayue5201/night-owl.nvim （上游 oxfist/night-owl.nvim 的本地 fork）
 -- https://github.com/EdenEast/nightfox.nvim
+-- https://github.com/askfiy/visual_studio_code
 return {
 	{ "bytebeast/kissaten.nvim", priority = 1000 },
 	{ "thesimonho/kanagawa-paper", branch = "neovim", priority = 1000 },
+	{ "askfiy/visual_studio_code", priority = 1000 },
 	{ dir = "~/neovim-plugins/night-owl.nvim", priority = 1000 },
+	-- https://github.com/alibi85/blade-runner.nvim
+	{ "alibi85/blade-runner.nvim", priority = 1000 },
 }

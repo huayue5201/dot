@@ -9,18 +9,10 @@ return {
 	config = function()
 		local bufferline = require("bufferline")
 
-		-- bufferline 默认把分隔线画成 tabline 填充色(tint(normal_bg,-45)),
-		-- 在非当前 tab 上几乎不可见,看起来只有当前 tab 有分隔。这里改用主题的
-		-- gutter 色,让每个 tab 之间都有清晰的分隔线。
-		-- 传函数而非颜色字符串:bufferline 在 ColorScheme 重新应用高亮时会重新求值,
-		-- 分隔线颜色可跟随主题切换(修复上游 #1030)。
-		local function sep_fg()
-			local hl = vim.api.nvim_get_hl(0, { name = "LineNr" })
-			if hl and hl.fg then
-				return string.format("#%06x", hl.fg)
-			end
-			return "#4f5258"
-		end
+		-- 分隔线用 bufferline 默认值(与 tab 底色同色系,slope 的斜边自然过渡)。
+		-- 曾经把 separator 系列 fg 改成 LineNr 灰,结果 tab 之间像插了一道硬线,
+		-- 最左/最右还会留下孤立三角;边缘 cap 现在由插件按邻居底色绘制,
+		-- 这里保持默认即可。
 
 		-- 关闭按钮/右键：先判断是否被其他 tab 共享，共享则只移除不删除
 		local function close_buffer(bufnr)
@@ -282,11 +274,6 @@ return {
 					--     return result
 					-- end,
 				},
-			},
-			highlights = {
-				separator = { fg = sep_fg },
-				separator_selected = { fg = sep_fg },
-				separator_visible = { fg = sep_fg },
 			},
 		})
 

@@ -274,18 +274,12 @@ local function workspace()
 
 		-- 已锁定（<leader>lwp 显式锁定）：自动跟随不再改它
 		if ws.root_pinned(tab) then
-			table.insert(parts, "%#StlSep#" .. ICONS.ws_lock .. "%*")
-		end
-
-		-- 附加了辅助根（多根工作区）：+N；用 <leader>ew 看并列的多根树
-		local extra = #ws.aux_roots(tab)
-		if extra > 0 then
-			table.insert(parts, string.format("%%#StlSep#+%d%%*", extra))
+			table.insert(parts, ICONS.ws_lock)
 		end
 
 		local tabs = #vim.api.nvim_list_tabpages()
 		if tabs > 1 then
-			table.insert(parts, string.format("%%#StlSep#%d/%d%%*", number, tabs))
+			table.insert(parts, string.format("%d/%d", number, tabs))
 		end
 
 		return " " .. table.concat(parts, " ") .. " "
@@ -312,12 +306,41 @@ local function lsp_expression()
 	return "%{%v:lua.Statusline.lsp()%}"
 end
 
+-- 多光标总数（含主光标）。内置 multicursor 的 extmark 只记录「额外」光标，
+-- 但部分操作（如 <M-a> 的 zqgn）会把主光标位置也打上 mark，所以不能一律 +1。
+local MC_NS = vim.api.nvim_create_namespace("nvim.multicursor")
+
+---@return integer
+local function multicursor_count()
+	local marks = vim.api.nvim_buf_get_extmarks(0, MC_NS, 0, -1, {})
+	if #marks == 0 then
+		return 0
+	end
+	local cur = vim.api.nvim_win_get_cursor(0) -- {1-based row, 0-based col}
+	for _, m in ipairs(marks) do
+		if m[2] == cur[1] - 1 and m[3] == cur[2] then
+			return #marks -- 主光标自己就是其中一个 mark
+		end
+	end
+	return #marks + 1
+end
+
+---@return string
+local function multicursor()
+	local count = multicursor_count()
+	if count == 0 then
+		return ""
+	end
+	return string.format("%%#StatuslineIcon#%s%%* %d ", ICONS.mc, count)
+end
+
 -- 各模块构建函数
 local builders = {
 	ws = workspace,
 	save = save_status,
 	lsp = lsp_expression,
 	ai = ai_status,
+	mc = multicursor,
 	todo = todo_markers,
 	dap = dap,
 	vcs = vcs,
@@ -359,9 +382,9 @@ end
 
 --- 拼接最终状态栏（%l/%c/%p 由 Neovim 在绘制时展开，无需 Lua 计算）
 --- 分隔策略：builder 只负责内容，不负责空格；段间的空格统一在这里加。
---- 左侧（ws/save/lsp）用两个空格，右侧分组之间用 dim 的 │，尾部
---- 行列/滚动条/百分比视为一块，内部仍用空格。
-local SEP = " %#StlSep#" .. ICONS.sep .. "%* "
+--- 左侧（ws/save/lsp）用两个空格，右侧分组之间用三个空格（不用竖线，避免
+--- 浅色主题下深色分隔符突兀），尾部行列/滚动条/百分比视为一块，内部仍用空格。
+local SEP = "   "
 
 --- 去掉段内容首尾的空白（builder 历史上各自带不同数量的尾随空格）
 ---@param value string
@@ -388,6 +411,7 @@ end
 local function compose()
 	local tail = "%l:%c  " .. state.scroll .. " " .. "%p"
 	local right = join({
+		state.mc,
 		state.ai,
 		state.todo,
 		state.dap,
@@ -537,11 +561,12 @@ vim.api.nvim_create_autocmd("WinScrolled", {
 	end,
 })
 
--- 光标移动：只更新滚动条（便宜）
+-- 光标移动：更新滚动条（便宜）与多光标数（数 extmark，也很便宜）
 vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
 	group = statusline_group,
 	callback = function()
 		enqueue("scroll")
+		enqueue("mc")
 		apply()
 	end,
 })
@@ -553,6 +578,7 @@ vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter", "BufAdd", "BufDelete", "Bu
 		enqueue("save")
 		enqueue("vcs")
 		enqueue("todo")
+		enqueue("mc")
 		enqueue("upstream")
 		-- 滚动条是 Lua 算的（不像 %l/%p 由 Neovim 绘制时展开），换 buffer/窗口必须重算，
 		-- 否则会一直显示上一个 buffer 的进度位置。
@@ -609,6 +635,16 @@ vim.api.nvim_create_autocmd("User", {
 	group = statusline_group,
 	callback = function()
 		enqueue("upstream")
+		apply()
+	end,
+})
+
+-- 多光标增减（<Esc> 清空、M.clear()）：不一定伴随光标移动，单独发事件
+vim.api.nvim_create_autocmd("User", {
+	pattern = "MulticursorChanged",
+	group = statusline_group,
+	callback = function()
+		enqueue("mc")
 		apply()
 	end,
 })

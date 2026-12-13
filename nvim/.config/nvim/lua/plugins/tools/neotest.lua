@@ -75,7 +75,7 @@ return {
 
 		vim.keymap.set("n", "<leader>tr", function()
 			neotest.run.run()
-		end, { desc = "运行最近测试" })
+		end, { desc = "运行光标处的测试/套件" })
 
 		vim.keymap.set("n", "<leader>tf", function()
 			neotest.run.run(vim.fn.expand("%"))
@@ -85,13 +85,20 @@ return {
 			neotest.run.run({ suite = true })
 		end, { desc = "运行整个测试套件" })
 
+		-- run_last 只看本会话跑过的记录（neotest/consumers/run.lua:106），
+		-- 没跑过就直接 notify "No tests run yet" 返回，跟光标位置无关。
+		-- 这里做回退：没有记录时等同于 run()（光标处最近的测试）。
 		vim.keymap.set("n", "<leader>tl", function()
+			if neotest.run.get_last_run() == nil then
+				neotest.run.run()
+				return
+			end
 			neotest.run.run_last()
-		end, { desc = "运行最近的测试" })
+		end, { desc = "重跑上一次测试（无记录则跑光标处）" })
 
 		vim.keymap.set("n", "<leader>td", function()
 			neotest.run.run({ strategy = "dap" })
-		end, { desc = "调试最近的测试 (DAP)" })
+		end, { desc = "调试光标处的测试 (DAP)" })
 
 		vim.keymap.set("n", "<leader>ts", function()
 			neotest.run.stop()

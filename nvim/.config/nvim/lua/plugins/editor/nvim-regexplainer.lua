@@ -1,12 +1,12 @@
 -- https://github.com/bennypowers/nvim-regexplainer
 --
--- 只用 narrative 模式：纯 Lua，不依赖 python / 图像协议。
--- graphical 模式需要 python venv（railroad-diagrams + Pillow）和 Kitty graphics
--- 协议，本机未装，触发时只会警告并静默回退 narrative，因此不启用，
--- 也就不需要 hologram.nvim 这个已停更的依赖。
+-- graphical 模式：python 生成铁路图 PNG（railroad-diagrams + Pillow + cairosvg），
+-- 再用 hologram.nvim 通过 Kitty graphics 协议贴进 popup。
+-- venv 显式放到 stdpath("data") 下，避免插件目录被更新/清理时丢失。
 
 return {
 	"bennypowers/nvim-regexplainer",
+	dependencies = { "edluffy/hologram.nvim" },
 	config = function()
 		require("regexplainer").setup({
 			-- 'narrative'（叙述模式）, 'graphical'（图形模式，需 python 依赖）
@@ -45,6 +45,16 @@ return {
 
 			narrative = {
 				indentation_string = "> ",
+			},
+
+			graphical = {
+				generation_width = 1200,
+				generation_height = 800,
+			},
+
+			deps = {
+				auto_install = true,
+				venv_path = vim.fn.stdpath("data") .. "/regexplainer-venv",
 			},
 		})
 	end,

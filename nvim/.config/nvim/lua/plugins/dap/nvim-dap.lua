@@ -40,7 +40,10 @@ return {
 		--  nvim-dap配置
 		local dap_defaults = {
 			switchbuf = "usevisible,usetab,split",
-			terminal_win_cmd = "belowright new",
+			-- 不要设置 terminal_win_cmd：dap-view 会把 fallback.terminal_win_cmd
+			-- 改成「只创建 buffer」，由它的 console 窗口负责显示程序输出。
+			-- 这里再写 "belowright new" 会覆盖掉（配置加载顺序取决于插件依赖），
+			-- 启动调试时就多出一个 nvim-dap 的集成终端窗口。
 			focus_terminal = true,
 			autostart = "nluarepl",
 			console = "integratedTerminal",
