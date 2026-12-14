@@ -75,7 +75,6 @@ return {
 			"http", -- 手写 .http 文件时的高亮（nurl 用 Lua 请求文件，不依赖它）
 			"markdown",
 			"markdown_inline",
-			"dap_repl",
 			"go",
 			"rust",
 			"sql", -- sqmeow 查询感知补全（列/别名建议）需要
