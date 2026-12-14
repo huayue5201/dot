@@ -45,10 +45,10 @@ return {
 				-- namespace = quicker_highlights。statuscol 只渲染这里显式列出的 sign，
 				-- 没匹配到任何 segment 的 sign 直接被丢掉 —— 所以不单独列这段，qf 里就没有图标。
 				{ sign = { namespace = { "quicker_highlights" }, colwidth = 1, maxwidth = 1 }, click = "v:lua.ScSa" },
-				-- 诊断（命名空间 diagnostic）与 DAP 断点（原生 sign，名字 Dap*）合并成一列：
+				-- 诊断（命名空间 diagnostic）与 DAP 断点（extmark sign，命名空间 dap-ui-signs）合并成一列：
 				-- 同行有诊断时断点会被压掉（colwidth = 1, maxwidth = 1），换来每行少求一段。
 				{
-					sign = { namespace = { "diagnostic" }, name = { "Dap" }, colwidth = 1, maxwidth = 1 },
+					sign = { namespace = { "diagnostic", "dap-ui-signs" }, colwidth = 1, maxwidth = 1 },
 					click = "v:lua.ScSa",
 				},
 				-- neotest 测试状态：sign_place 在 0.13 里也是 extmark sign，但 sign_name 仍保留
