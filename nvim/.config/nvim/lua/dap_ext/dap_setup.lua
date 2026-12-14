@@ -94,7 +94,7 @@ local function build_configs()
 			program = "${workspaceFolder}/target/debug/${workspaceFolderBasename}",
 			cwd = ws,
 		}),
-		recipes.rust({ name = "Rust: 调试当前二进制", program = "${file}", cwd = ws }),
+		recipes.rust({ name = "Rust: 调试当前二进制", program = "${workspaceFolder}/target/debug/${workspaceFolderBasename}", cwd = ws }),
 		{
 			name = "C/C++: 调试当前可执行文件",
 			type = "lldb",
