@@ -130,8 +130,16 @@ function M.setup()
 		stopped = { enabled = true, jump = false },
 		statusline = true,
 		panel = { width = 60, auto_open = true, jump_to_frame = true },
-		layout = "split",
-		split = { width = 44, height = 8 },
+		-- 复刻 nvim-dap-view 的单窗口 + winbar 标签页布局
+		layout = "dapview",
+		dapview = {
+			winbar = {
+				sections = { "watches", "scopes", "exceptions", "breakpoints", "threads", "repl", "sessions", "console" },
+				default_section = "watches",
+				show_keymap_hints = true,
+			},
+			windows = { size = 0.25, position = "below" },
+		},
 		inline = { enabled = true, scope = "loc", max = 20 },
 		hover = { enabled = true, on_cursor_hold = false },
 		terminal = { enabled = true, split = "botright", auto_close = true },
