@@ -381,9 +381,8 @@ local deferred_cmd = {
 	["atlas.nvim"] = true,
 	["codediff.nvim"] = true,
 	["diffbandit.nvim"] = true,
-	-- 调试链路：不开始调试就完全用不到（statusline 的 dap 段自己会判断
-	-- package.loaded["dap-core"]，见 lua/ui/statusline.lua 的 dap()）
-	["dap-core"] = true,
+	-- 调试链路：dap-core 不能延后 —— 断点/启动键位是 config 里才映射的（<leader>db/dr…），
+	-- 延后到首帧之后会导致"刚开 nvim 立刻按 <leader>dr 没反应"；setup 本身很轻（只建配置与键位）
 	["nvim-dev-container"] = true,
 	["mason.nvim"] = true,
 	-- 顶层 UI / 取景器 / 附属面板
