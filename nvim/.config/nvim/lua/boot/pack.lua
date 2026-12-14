@@ -382,13 +382,8 @@ local deferred_cmd = {
 	["codediff.nvim"] = true,
 	["diffbandit.nvim"] = true,
 	-- 调试链路：不开始调试就完全用不到（statusline 的 dap 段自己会判断
-	-- package.loaded["dap"]，见 lua/ui/statusline.lua 的 dap()）
-	["nvim-dap"] = true,
-	["nvim-dap-view"] = true,
-	["nvim-dap-cortex-debug"] = true,
-	["nvim-dap-image"] = true,
-	["nvim-dap-python"] = true,
-	["nvim-dap-go"] = true,
+	-- package.loaded["dap-core"]，见 lua/ui/statusline.lua 的 dap()）
+	["dap-core"] = true,
 	["nvim-dev-container"] = true,
 	["mason.nvim"] = true,
 	-- 顶层 UI / 取景器 / 附属面板
@@ -1109,7 +1104,7 @@ end
 
 --- 加载一批插件，分三步：① 整批进 rtp + source plugin/（源与 :packadd 等价，但一次赋值
 --- 搞定），② 新装的插件跑 build，③ 按给定顺序跑 config。这样即使 spec 之间的 dependencies
---- 成环（nvim-dap ⇄ nvim-dap-disasm 就是），config 里 require 别的插件也不会踩空。
+--- 成环时，config 里 require 别的插件也不会踩空。
 local function load_batch(batch)
 	if #batch == 0 then
 		return
@@ -1211,8 +1206,8 @@ local function main()
 	end)
 
 	local mode = defer_mode()
-	-- 传播：依赖被延后的插件自己也必须延后，否则 config 里的 require("dap") 会踩空
-	-- （nvim-dap-disasm → nvim-dap 就是这种情况）。依赖关系可能多层，跑到不动为止。
+	-- 传播：依赖被延后的插件自己也必须延后，否则 config 里的 require 会踩空。
+	-- 依赖关系可能多层，跑到不动为止。
 	local postponed = {}
 	if mode ~= "none" then
 		for name in pairs(deferred_cmd) do

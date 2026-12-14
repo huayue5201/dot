@@ -1,11 +1,13 @@
--- https://probe.rs/docs/tools/debugger/
-local project = require("dap_ext.project")
-
+-- lua/dap_ext/probe_rs.lua
+-- probe-rs（Rust 嵌入式调试器）适配：adapter 描述符、项目配置生成、RTT 输出桥接。
+-- 只依赖 dap-core / dap-ui 的公开 API，不依赖 nvim-dap。
 local M = {}
 
+local project = require("dap_ext.project")
+
 ---@param bufnr number|nil
----@return table[]
-local function build_configs(bufnr)
+---@return table[] 配置表数组（非嵌入式项目返回空表）
+function M.build_configs(bufnr)
 	if project.kind(bufnr) ~= "embedded" then
 		return {}
 	end
@@ -13,8 +15,7 @@ local function build_configs(bufnr)
 	local env = project.env_config(bufnr) or {}
 	local prs = require("lib.probe_rs")
 
-	-- chip 优先级：.nvim/dap.lua 显式声明 > .probe-rs-chip > 探头缓存 > 工程元数据
-	-- 都拿不到就留空，probe-rs 会在 attach 时自己识别（TargetSelector::Auto）
+	-- chip 优先级：.nvim/dap.lua 显式声明 > 元数据 > 探头缓存
 	local chip = env.chip
 	if not chip or chip == "" then
 		chip = prs.resolve(root, "")
@@ -29,7 +30,6 @@ local function build_configs(bufnr)
 		svdFile = found[1] and vim.fn.fnamemodify(found[1], ":p") or nil
 	end
 
-	-- programBinary 必须是字符串：nvim-dap 不会展开嵌套表里的函数
 	local program = env.programBinary or prs.find_elf(root)
 
 	return {
@@ -67,8 +67,7 @@ end
 ---@param dir string
 ---@return string[]
 local function elf_candidates(dir)
-	local out = {}
-	local seen = {}
+	local out, seen = {}, {}
 	for _, pat in ipairs({ "/build/**/*.elf", "/cmake-build-*/**/*.elf", "/target/**/*.elf", "/**/*.elf" }) do
 		for _, f in ipairs(vim.fn.glob(dir .. pat, false, true)) do
 			if not seen[f] then
@@ -80,23 +79,39 @@ local function elf_candidates(dir)
 	return out
 end
 
----启动 probe-rs 调试：芯片缺失时手动选（写入 .probe-rs-chip），ELF 缺失时从候选里选
----@param bufnr number|nil
+---@param config table
+local function launch(config)
+	local core = require("dap-core")
+	local snap = core.snapshot()
+	if snap.active_session then
+		core.apply({ type = "session.stop", reason = "terminate" })
+	end
+	local res, err = core.apply({ type = "session.launch", config = config })
+	if err then
+		vim.notify("probe-rs: " .. tostring(err.message or err.code), vim.log.levels.WARN)
+	end
+	return res
+end
+
+--- 启动 probe-rs 调试：芯片缺失时手动选，ELF 缺失时从候选里选
+---@param bufnr integer|nil
 function M.launch(bufnr)
-	bufnr = bufnr or vim.api.nvim_get_current_buf()
-	local configs = build_configs(bufnr)
+	bufnr = (bufnr and bufnr ~= 0) and bufnr or vim.api.nvim_get_current_buf()
+	local configs = M.build_configs(bufnr)
 	local config = configs[1]
 	if not config then
-		vim.notify("probe-rs: 当前不是嵌入式项目（可在 .nvim/dap.lua 里设 kind = \"embedded\"）", vim.log.levels.WARN)
+		vim.notify(
+			'probe-rs: 当前不是嵌入式项目（可在 .nvim/dap.lua 里设 kind = "embedded"）',
+			vim.log.levels.WARN
+		)
 		return
 	end
-	local dap = require("dap")
 	local prs = require("lib.probe_rs")
 
 	local function start()
 		local program = config.coreConfigs[1].programBinary
 		if program then
-			dap.run(config)
+			launch(config)
 			return
 		end
 		local candidates = elf_candidates(config.cwd)
@@ -107,7 +122,7 @@ function M.launch(bufnr)
 			config.coreConfigs[1].programBinary = choice
 			config.flashingConfig.flashingEnabled = true
 			config.flashingConfig.haltAfterReset = true
-			dap.run(config)
+			launch(config)
 		end)
 	end
 
@@ -125,57 +140,66 @@ function M.launch(bufnr)
 	end)
 end
 
----@param dap table
-function M.setup(dap)
-	-- 走 stdio：probe-rs 默认就是 single-session，不占端口、不会残留 server 进程
-	dap.adapters["probe-rs-debug"] = {
-		type = "executable",
-		command = "probe-rs",
-		args = { "dap-server" },
-	}
+local function rtt_channel(body)
+	local ch = body.channel
+	if ch == nil then
+		ch = body.channelNumber
+	end
+	return tonumber(ch) or 0
+end
 
-	-- 动态 Provider（仅嵌入式项目参与）
-	dap.providers.configs["probe-rs-debug"] = build_configs
-
-	-- RTT listeners（保留原逻辑）
-	local function log_to_file(msg)
-		local f = io.open("probe-rs.log", "a")
-		if f then
-			f:write(msg .. "\n")
-			f:close()
+local function on_event(p)
+	local body = p.body or {}
+	local name = p.event
+	if name == "probe-rs-rtt-channel-config" then
+		local ch = rtt_channel(body)
+		local ok, ui = pcall(require, "dap-ui")
+		if ok then
+			ui.open_stream("rtt:" .. ch, { title = ("RTT %d %s"):format(ch, body.channelName or "") })
+		end
+	elseif name == "probe-rs-rtt-data" then
+		local ch = rtt_channel(body)
+		local data = body.data
+		if type(data) == "string" then
+			local ok, ui = pcall(require, "dap-ui")
+			if ok then
+				ui.open_stream("rtt:" .. ch)
+				ui.streams.append("rtt:" .. ch, data)
+			end
+		end
+	elseif name == "probe-rs-show-message" then
+		if body.message then
+			vim.notify("probe-rs: " .. tostring(body.message), vim.log.levels.INFO)
 		end
 	end
+end
 
-	dap.listeners.before["event_probe-rs-rtt-channel-config"]["plugins.nvim-dap-probe-rs"] = function(session, body)
-		local msg = string.format(
-			'%s: Opening RTT channel %d "%s"',
-			os.date("%Y-%m-%dT%H:%M:%S"),
-			body.channelNumber,
-			body.channelName
-		)
-		vim.notify(msg, vim.log.levels.INFO)
-		log_to_file(msg)
-		session:request("rttWindowOpened", { body.channelNumber, true })
-	end
+function M.setup()
+	local core = require("dap-core")
 
-	dap.listeners.before["event_probe-rs-rtt-data"]["plugins.nvim-dap-probe-rs"] = function(_, body)
-		local msg = string.format("%s: RTT-Channel %d - %s", os.date("%Y-%m-%dT%H:%M:%S"), body.channelNumber, body.data)
-		require("dap.repl").append(msg)
-		log_to_file(msg)
-	end
+	-- probe-rs 走 stdio：默认 single-session，不占端口
+	core.register_adapter({
+		type = "probe-rs-debug",
+		command = "probe-rs",
+		args = { "dap-server" },
+		default_request = "launch",
+		schema = {
+			launch = {
+				type = "object",
+				properties = {
+					chip = { type = "string" },
+					cwd = { type = "string" },
+				},
+			},
+		},
+	})
 
-	dap.listeners.before["event_probe-rs-show-message"]["plugins.nvim-dap-probe-rs"] = function(_, body)
-		local msg = string.format("%s: probe-rs message: %s", os.date("%Y-%m-%dT%H:%M:%S"), body.message)
-		require("dap.repl").append(msg)
-		log_to_file(msg)
-	end
-
-	require("dap.ext.vscode").type_to_filetypes["probe-rs-debug"] = { "rust", "c", "cpp" }
+	core.on("session.event", on_event)
 
 	vim.api.nvim_create_user_command("DapProbeRs", function()
 		M.launch(0)
 	end, { desc = "probe-rs 调试（缺芯片/ELF 时手动选）" })
-	-- 只在嵌入式项目的 rust/c/cpp 文件里出现：桌面 Rust 项目里这条映射没有意义
+
 	require("dap_ext.ft_keys").map("<leader>dE", function()
 		M.launch(0)
 	end, {

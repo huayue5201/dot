@@ -152,45 +152,32 @@ end
 ---@param env table<string,string>|nil
 ---@param bufnr integer
 local function start_debug(exe, args, cwd, env, bufnr)
-	local ok, dap = pcall(require, "dap")
+	local ok, core = pcall(require, "dap-core")
 	if not ok then
-		notify("未安装 nvim-dap，无法调试", vim.log.levels.ERROR)
+		notify("未安装 dap-core，无法调试", vim.log.levels.ERROR)
 		return
 	end
+	_ = bufnr
 
-	local base = { name = "Debug", type = "codelldb", request = "launch" }
-	local provider = dap.providers and dap.providers.configs and dap.providers.configs["rust.desktop"]
-	if provider then
-		local configs = provider(bufnr)
-		if configs and #configs == 0 then
-			notify(
-				"当前项目不是桌面项目，请用 <leader>dr 选择嵌入式调试配置",
-				vim.log.levels.WARN
-			)
-			return
-		end
-		for _, c in ipairs(configs or {}) do
-			if c.name == "Debug" then
-				base = c
-				break
-			end
-		end
+	-- 同名配置且已有会话时，codelldb 在进程仍在运行时会回 "a process is already being debugged"。
+	-- 先终止旧会话（关掉旧适配器/被调试进程），再起新会话。
+	local snap = core.snapshot()
+	if snap and snap.active_session then
+		core.apply({ type = "session.stop", reason = "terminate" })
 	end
-
-	local cfg = vim.tbl_extend("force", base, {
+	local cfg = {
+		name = "Debug",
+		type = "codelldb",
+		request = "launch",
 		program = exe,
 		cwd = cwd,
 		args = args or {},
 		env = env,
-	})
-
-	-- nvim-dap 在「同名配置且已有会话」时会对同一个 codelldb 发 restart 请求，
-	-- 而 codelldb 在进程仍在运行时会回 "a process is already being debugged"。
-	-- 先同步关掉旧会话（会终止旧适配器/被调试进程），再强制开新会话。
-	if dap.session() then
-		dap.close()
+	}
+	local _, err = core.apply({ type = "session.launch", config = cfg })
+	if err then
+		notify("调试启动失败: " .. tostring(err.message or err.code), vim.log.levels.ERROR)
 	end
-	dap.run(cfg, { new = true })
 end
 
 ---调试一个 runnable

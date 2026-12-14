@@ -92,15 +92,17 @@ end
 
 --- 获取调试器状态
 local function dap()
-	-- dap 只在真正调试时才需要，延迟到状态栏渲染时再加载（启动期省掉 dap/dap-view 初始化）
-	if package.loaded["dap"] == nil then
+	-- dap-core 只在真正调试时才需要，延迟到状态栏渲染时再加载
+	if package.loaded["dap-core"] == nil or package.loaded["dap-ui"] == nil then
 		return ""
 	end
-	local dap_status = require("dap").status()
-	if dap_status == "" then
+	local ok, status = pcall(function()
+		return require("dap-ui").status()
+	end)
+	if not ok or not status or status == "" then
 		return ""
 	end
-	return "%#DapIcon#" .. ICONS.dap .. " %*" .. dap_status
+	return "%#DapIcon#" .. ICONS.dap .. " %*" .. status
 end
 
 --- 获取 Git 状态

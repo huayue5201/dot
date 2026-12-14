@@ -53,8 +53,7 @@ return {
 					runner = "go",
 					-- -count=1 关缓存，-race 抓数据竞争，-v 输出测试日志
 					go_test_args = { "-v", "-race", "-count=1" },
-					-- 调试测试走 nvim-dap-go（已配置 delve）
-					dap_mode = "dap-go",
+					-- 调试测试走 dap-core（delve 已注册），neotest-golang 的 dap-go 模式不再使用
 					-- Go 项目普遍用 testify suite，默认关闭会导致套件里的用例识别不到
 					testify_enabled = true,
 					-- 跳过 vendor 等非测试目录（默认列表 + vendor）

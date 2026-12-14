@@ -6,12 +6,7 @@ return {
 	"nvim-treesitter/nvim-treesitter",
 	build = ":TSUpdate",
 	branch = "main",
-	dependencies = {
-		"LiadOz/nvim-dap-repl-highlights",
-	},
 	config = function()
-		require("nvim-dap-repl-highlights").setup()
-
 		-- 自愈：修复指向 nvim-treesitter 但已失效的 queries 软链。
 		-- nvim-treesitter 的 TSUpdate 对已装 parser 只比对 revision，不会检查/修复
 		-- 查询软链；一旦插件路径变化（如插件管理器迁移）这些链接就会全部断掉，
