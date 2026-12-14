@@ -51,7 +51,8 @@ return {
 					sign = { namespace = { "diagnostic" }, colwidth = 1, maxwidth = 1 },
 					click = "v:lua.ScSa",
 				},
-				{ sign = { namespace = { "dap-ui-signs" }, colwidth = 1, maxwidth = 1 }, click = "v:lua.ScSa" },
+				-- 注意 namespace 用的是 Lua pattern（find），"-" 是量词，必须转义，否则永远匹配不到
+				{ sign = { namespace = { "dap%-ui%-signs" }, colwidth = 1, maxwidth = 1 }, click = "v:lua.ScSa" },
 				-- neotest 测试状态：sign_place 在 0.13 里也是 extmark sign，但 sign_name 仍保留
 				-- （如 neotest_passed），所以这里按 name 匹配。必须单独一列：neotest 的
 				-- priority 是 1000，和诊断/断点共列会把它们压掉。
