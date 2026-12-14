@@ -9,7 +9,6 @@ return {
 	dependencies = {
 		"saghen/blink.lib",
 		"xzbdmw/colorful-menu.nvim",
-		"bramdelta/blink-dap",
 		"mikavilpas/blink-ripgrep.nvim",
 	},
 	-- 使用预编译的 fuzzy 二进制（sem_version = "1.*" 会自动下载）；
@@ -184,7 +183,7 @@ return {
 
 			sources = {
 				-- dap 必须列在这里（或 per_filetype）才会启用，否则 provider 是死配置
-				default = { "lsp", "path", "snippets", "buffer", "ripgrep", "dap", "cargo", "sqmeow", "rimel" },
+				default = { "lsp", "path", "snippets", "buffer", "ripgrep", "cargo", "sqmeow", "rimel" },
 				-- lazydev 不会自动注册，必须显式列出（仅 lua 文件）
 				per_filetype = {
 					lua = { "lazydev", inherit_defaults = true },
@@ -201,17 +200,6 @@ return {
 						module = "blink-ripgrep",
 						name = "Ripgrep",
 						opts = {},
-					},
-					dap = {
-						name = "dap",
-						module = "blink-dap",
-						opts = {
-							include_repl = true,
-							filetypes = {
-								python = { trigger_characters = { "." } },
-							},
-							dap_filetypes = { "dap-repl" },
-						},
 					},
 					lazydev = {
 						name = "LazyDev",
