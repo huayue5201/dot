@@ -118,14 +118,9 @@ return {
 					step_over = "",
 					terminate = "",
 				},
-				highlights = {
-					FileName = { link = "qfFileName" },
-					LineNumber = { link = "qfLineNr" },
-					TabSelected = { link = "TabLineSel" },
-					FrameCurrent = { link = "DiagnosticVirtualTextWarn" },
-					WatchExpr = { link = "Identifier" },
-					ControlStepOver = { link = "Function" },
-				},
+				highlights = {},
+				-- 说明：高亮组默认按当前 colorscheme 自动挑可见的颜色并回退，
+				-- 需要自定义时按 "逻辑名 -> #rrggbb / 组名 / { link = ... }" 覆写。
 				keymaps = {
 					base = { next_view = "]v", prev_view = "[v", jump_to_first = "[V", jump_to_last = "]V", help = "g?" },
 					console = { clear = "c", copy_value = "y", filter = "/" },
