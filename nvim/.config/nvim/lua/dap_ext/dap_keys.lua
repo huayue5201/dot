@@ -30,7 +30,7 @@ function M.setup()
 	map("<leader>dr", cmd("continue"), "[D]ap continue / start")
 	map("<leader>ds", cmd("stop"), "[D]ap terminate")
 	map("<leader>dp", cmd("pause"), "[D]ap pause")
-	map("<leader>dR", cmd("run-to-cursor"), "[D]ap run to cursor")
+	map("<leader>dc", cmd("run-to-cursor"), "[D]ap run to cursor")
 	map("<leader>du", cmd("panel"), "[D]ap UI toggle panel")
 	map("<leader>d?", cmd("help"), "[D]ap help")
 
