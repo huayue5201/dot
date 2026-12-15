@@ -62,7 +62,7 @@ function M.setup()
 	map("<leader>dvS", cmd("sessions"), "[D]ap sessions")
 	map("<leader>dvl", cmd("log"), "[D]ap log window")
 	map("<leader>dvL", cmd("log-level"), "[D]ap log level")
-	map("<leader>dvE", cmd("watch"), "[D]ap add watch expression")
+	map("<leader>dw", cmd("watch"), "[D]ap add watch expression")
 	map("<leader>dm", cmd("memory"), "[D]ap memory view (cursor expr)")
 	map("<leader>dM", memory_prompt, "[D]ap memory view (address)")
 
