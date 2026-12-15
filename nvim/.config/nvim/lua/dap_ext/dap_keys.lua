@@ -46,8 +46,8 @@ function M.setup()
 			["<leader>dD"] = { action = "delete_breakpoint", desc = "[D]ap delete breakpoint at line" },
 			["<F9>"] = { action = "toggle_breakpoint", desc = "[D]ap toggle breakpoint" },
 			["<F10>"] = { action = "step_over", desc = "[D]ap step over" },
-			["<F11>"] = { action = "step_into", desc = "[D]ap step into" },
-			["<S-F11>"] = { action = "step_out", desc = "[D]ap step out" },
+			["<leader>d]"] = { action = "step_into", desc = "[D]ap step into" },
+			["<leader>d["] = { action = "step_out", desc = "[D]ap step out" },
 		},
 	})
 	map("<leader>dI", cmd("breakpoint column-options"), "[D]ap column breakpoint (options)")
