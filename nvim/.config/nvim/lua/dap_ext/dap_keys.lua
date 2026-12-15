@@ -40,6 +40,7 @@ function M.setup()
 		defaults = false,
 		mappings = {
 			["<leader>db"] = { action = "toggle_breakpoint", desc = "[D]ap toggle breakpoint" },
+			["<leader>dt"] = { action = "toggle_breakpoint_enabled", desc = "[D]ap enable/disable breakpoint" },
 			["<leader>dB"] = { action = "breakpoint_menu", desc = "[D]ap breakpoint type menu" },
 			["<leader>dn"] = { action = "step_over", desc = "[D]ap step over" },
 			["<leader>di"] = { action = "step_into", desc = "[D]ap step into" },
@@ -71,7 +72,6 @@ function M.setup()
 	km.apply({
 		defaults = false,
 		mappings = {
-			["<localleader>dbt"] = { action = "toggle_breakpoint_enabled", desc = "[D]ap toggle breakpoint enabled" },
 			["<localleader>dbx"] = { action = "delete_breakpoint", desc = "[D]ap delete breakpoint at line" },
 		},
 	})
