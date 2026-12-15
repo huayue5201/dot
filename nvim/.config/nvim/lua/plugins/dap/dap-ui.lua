@@ -12,6 +12,7 @@ return {
 			-- 反汇编 / 内存 section
 			views = { disasm = true, memory = true, count = 40, bytes = 256 },
 			statusline = true,
+			ui_highlight = true,
 			-- 排布：dapview（默认，单窗口 winbar 标签页）| panel（旧版）
 			layout = "dapview",
 			enable = true,
