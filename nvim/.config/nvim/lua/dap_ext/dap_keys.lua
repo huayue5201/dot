@@ -173,8 +173,9 @@ local function add_function_breakpoint()
 	prompt({
 		title = "函数断点",
 		fields = {
-			{ key = "name", label = "函数名(必填)", default = vim.fn.expand("<cexpr>") },
+			{ key = "name", label = "函数名(必填)", default = "" },
 			{ key = "condition", label = "条件(可选)", default = "" },
+			{ key = "hit_condition", label = "命中次数(可选)", default = "" },
 		},
 		on_submit = function(v)
 			if v.name == "" then
@@ -187,6 +188,7 @@ local function add_function_breakpoint()
 				payload = {
 					name = v.name,
 					condition = v.condition ~= "" and v.condition or nil,
+					hit_condition = v.hit_condition ~= "" and v.hit_condition or nil,
 				},
 			}, "函数断点")
 		end,
@@ -197,8 +199,10 @@ local function add_data_breakpoint()
 	prompt({
 		title = "数据断点（写 watch）",
 		fields = {
-			{ key = "name", label = "变量/表达式(必填)", default = vim.fn.expand("<cexpr>") },
+			{ key = "name", label = "变量/表达式(必填)", default = "" },
 			{ key = "access_type", label = "访问类型(write/read/readWrite)", default = "write" },
+			{ key = "condition", label = "条件(可选)", default = "" },
+			{ key = "hit_condition", label = "命中次数(可选)", default = "" },
 		},
 		on_submit = function(v)
 			if v.name == "" then
@@ -212,6 +216,8 @@ local function add_data_breakpoint()
 					payload = {
 						data_id = data_id,
 						access_type = v.access_type ~= "" and v.access_type or "write",
+						condition = v.condition ~= "" and v.condition or nil,
+						hit_condition = v.hit_condition ~= "" and v.hit_condition or nil,
 						label = label,
 					},
 				}, "数据断点")
@@ -246,9 +252,11 @@ local function add_hardware_breakpoint()
 	prompt({
 		title = "硬件断点",
 		fields = {
-			{ key = "address", label = "地址/表达式(必填)", default = vim.fn.expand("<cexpr>") },
+			{ key = "address", label = "地址/表达式(必填)", default = "" },
 			{ key = "access", label = "类型(execute/read/write/readWrite)", default = "execute" },
 			{ key = "offset", label = "偏移(可选)", default = "0" },
+			{ key = "condition", label = "条件(可选)", default = "" },
+			{ key = "hit_condition", label = "命中次数(可选)", default = "" },
 		},
 		on_submit = function(v)
 			if v.address == "" then
@@ -258,6 +266,8 @@ local function add_hardware_breakpoint()
 			local payload = {
 				instruction_reference = v.address,
 				access_type = v.access ~= "" and v.access or "execute",
+				condition = v.condition ~= "" and v.condition or nil,
+				hit_condition = v.hit_condition ~= "" and v.hit_condition or nil,
 			}
 			local off = tonumber(v.offset)
 			if off and off ~= 0 then
