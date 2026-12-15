@@ -13,11 +13,7 @@ return {
 			views = { disasm = true, memory = true, count = 40, bytes = 256 },
 			statusline = true,
 			ui_highlight = true,
-			-- 排布：dapview（默认，单窗口 winbar 标签页）| panel（旧版）
-			layout = "dapview",
 			enable = true,
-			-- 旧 panel 布局配置（layout = "panel" 时生效）
-			panel = { width = 60, auto_open = true, jump_to_frame = true },
 
 			-- 断点渲染（sign / 行高亮 / 行尾虚拟文本）
 			signs = {
@@ -93,6 +89,8 @@ return {
 						"repl",
 						"sessions",
 						"console",
+						"streams",
+						"log",
 					},
 					default_section = "watches",
 					show_keymap_hints = true,
