@@ -12,61 +12,52 @@ return {
 	config = function()
 		local dap = require("dap-core")
 
-		-- ── 适配器（纯表；少数需要探测路径的保留 transport/prepare 函数作为逃生口） ──
-		for name, def in pairs(require("dap_ext.adapters")) do
-			dap.adapters[name] = def
-		end
+		-- ── 适配器（和 nvim-dap 一样是普通表；command 可以是候选列表，自动选可用路径） ──
+		local js_debug = vim.fn.expand(
+			"~/.local/share/nvim/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js"
+		)
+		local emmylua = vim.fn.executable("emmylua_dap") == 1 and "emmylua_dap"
+			or vim.fn.expand("~/Downloads/bin/emmylua_dap")
 
-		local emmylua_bin = "emmylua_dap"
-		if vim.fn.executable("emmylua_dap") ~= 1 then
-			emmylua_bin = vim.fn.expand("~/Downloads/bin/emmylua_dap")
-		end
-
-		-- osv：attach 到运行中的 Neovim
-		dap.adapters.nlua = {
+		dap.adapters.debugpy = { type = "executable", command = { "python3", "python" }, args = { "-m", "debugpy.adapter" } }
+		dap.adapters.delve = {
+			type = "spawn_tcp",
+			command = "dlv",
+			args = { "dap", "--listen=127.0.0.1:{port}" },
+			ready_pattern = "DAP server listening",
+		}
+		dap.adapters.codelldb = {
 			type = "server",
 			host = "127.0.0.1",
-			port = 8086,
-			schema = {
-				attach = {
-					type = "object",
-					properties = {
-						host = { type = "string", default = "127.0.0.1" },
-						port = { type = "integer", default = 8086 },
-					},
-				},
-			},
+			port = "${port}",
+			executable = { command = { "codelldb", "~/.local/share/nvim/mason/bin/codelldb" }, args = { "--port", "${port}" } },
+			ready_timeout = 200,
+			repl_context = "watch",
 		}
-
-		-- EmmyLua：独立 Lua 程序
-		dap.adapters.emmylua = {
+		dap.adapters.lldb = {
 			type = "executable",
-			command = emmylua_bin,
-			args = {},
-			schema = {
-				launch = {
-					type = "object",
-					properties = {
-						host = { type = "string", default = "localhost" },
-						port = { type = "integer", default = 9966 },
-						sourcePaths = { type = "array", items = { type = "string" } },
-						ext = { type = "array", items = { type = "string" } },
-					},
-				},
-				attach = {
-					type = "object",
-					properties = {
-						host = { type = "string", default = "localhost" },
-						port = { type = "integer", default = 9966 },
-						sourcePaths = { type = "array", items = { type = "string" } },
-					},
-				},
+			command = {
+				"lldb-dap",
+				"/Library/Developer/CommandLineTools/usr/bin/lldb-dap",
+				"/opt/homebrew/opt/llvm/bin/lldb-dap",
+				"/usr/local/opt/llvm/bin/lldb-dap",
 			},
 		}
+		dap.adapters.netcoredbg = { type = "executable", command = "netcoredbg", args = { "--interpreter=vscode" } }
+		dap.adapters["pwa-node"] = {
+			type = "spawn_tcp",
+			command = "node",
+			args = { js_debug, "{port}", "127.0.0.1" },
+			keep = { "type", "__pendingTargetId" },
+		}
+		-- osv：attach 到运行中的 Neovim
+		dap.adapters.nlua = { type = "server", host = "127.0.0.1", port = 8086 }
+		-- EmmyLua：独立 Lua 程序
+		dap.adapters.emmylua = { type = "executable", command = emmylua }
 
-		-- ── 启动配置（纯表：key 是 filetype，值是该类型下的配置列表） ──
+		-- ── 启动配置（key 是 filetype） ──
 		dap.configurations.lua = {
-			{ name = "Lua: attach 到运行中的 Neovim", type = "nlua", request = "attach" },
+			{ name = "Lua: attach to Neovim", type = "nlua", request = "attach" },
 			{
 				name = "Lua: EmmyLua Debug",
 				type = "emmylua",
@@ -78,7 +69,6 @@ return {
 				ideConnectDebugger = true,
 			},
 		}
-
 		dap.configurations.python = {
 			{
 				name = "Python: Current File",
@@ -90,7 +80,6 @@ return {
 				justMyCode = true,
 			},
 		}
-
 		dap.configurations.go = {
 			{
 				name = "Go: Current File",
@@ -98,20 +87,23 @@ return {
 				request = "launch",
 				mode = "debug",
 				program = "${file}",
+				arguments = { allowNonTerminalInteractive = true },
 			},
 		}
-
 		dap.configurations.rust = {
 			{
 				name = "Rust: Current File",
 				type = "codelldb",
 				request = "launch",
-				program = "${workspaceFolder}/target/debug/${workspaceFolderBasename}",
+				program = function()
+					return require("dap_ext.rust").program()
+						or (vim.fn.getcwd() .. "/target/debug/" .. vim.fn.fnamemodify(vim.fn.getcwd(), ":t"))
+				end,
 				cwd = "${workspaceFolder}",
+				terminal = "console",
 				sourceLanguages = { "rust" },
 			},
 		}
-
 		dap.configurations.c = {
 			{
 				name = "C: Current File",
@@ -121,7 +113,6 @@ return {
 				cwd = "${workspaceFolder}",
 			},
 		}
-
 		dap.configurations.cpp = {
 			{
 				name = "C++: Current File",
@@ -131,7 +122,6 @@ return {
 				cwd = "${workspaceFolder}",
 			},
 		}
-
 		dap.configurations.cs = {
 			{
 				name = "C#: Current File",
@@ -141,7 +131,6 @@ return {
 				cwd = "${workspaceFolder}",
 			},
 		}
-
 		dap.configurations.javascript = {
 			{
 				name = "JavaScript: Current File",
@@ -151,7 +140,6 @@ return {
 				cwd = "${workspaceFolder}",
 			},
 		}
-
 		dap.configurations.typescript = {
 			{
 				name = "TypeScript: Current File",

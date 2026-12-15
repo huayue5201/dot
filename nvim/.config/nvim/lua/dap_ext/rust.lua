@@ -1,28 +1,7 @@
--- dap-ext/adapters/lldb.lua
--- LLDB 官方的 lldb-dap（Rust/C/C++/Swift 都能用）。
---
--- lldb-dap 经常不在 PATH 上：macOS 的 Xcode CLT 自带一份，homebrew llvm 另一份，
--- 发行版又一份。所以 transport 用函数形式按顺序探测，都不在就退回 "lldb-dap"
--- 让用户自己配（错误消息里会带命令名）。
+-- dap_ext/rust.lua
+-- Rust/Cargo 可执行文件解析：普通项目按 package.name，workspace 项目从成员 crate 里找。
 
-local function find_lldb_dap()
-	local candidates = {
-		"lldb-dap",
-		"/Library/Developer/CommandLineTools/usr/bin/lldb-dap",
-		"/opt/homebrew/opt/llvm/bin/lldb-dap",
-		"/usr/local/opt/llvm/bin/lldb-dap",
-		"/usr/lib/llvm/bin/lldb-dap",
-	}
-	if not (vim and vim.fn and vim.fn.executable) then
-		return "lldb-dap"
-	end
-	for _, path in ipairs(candidates) do
-		if vim.fn.executable(path) == 1 then
-			return path
-		end
-	end
-	return "lldb-dap"
-end
+local M = {}
 
 local function is_file(path)
 	if type(path) ~= "string" or path == "" then
@@ -229,16 +208,22 @@ local function resolve_cargo_program(config)
 	return nil
 end
 
-return {
-	type = "lldb",
-	-- 给 codelldb 等同类 adapter 复用：program 落空时按 Cargo.toml 解析可执行名
-	resolve_cargo_program = resolve_cargo_program,
-	transport = function()
-		return { kind = "stdio", command = find_lldb_dap(), args = {} }
-	end,
-	prepare = function(config)
-		return resolve_cargo_program(config) or config
-	end,
-	default_request = "launch",
-	aliases = { "lldb-dap" },
-}
+--- 返回当前上下文对应的 Cargo 可执行路径（找不到时返回 nil）。
+function M.program(opts)
+	opts = opts or {}
+	local config = {
+		cwd = opts.cwd or (vim and vim.fn and vim.fn.getcwd and vim.fn.getcwd() or nil),
+		program = opts.program,
+		file = opts.file,
+	}
+	local resolved = resolve_cargo_program(config)
+	if resolved and type(resolved.program) == "string" then
+		return resolved.program
+	end
+	if type(opts.program) == "string" and is_file(opts.program) then
+		return opts.program
+	end
+	return nil
+end
+
+return M
