@@ -31,8 +31,17 @@ return {
 		require("dap_ext.probe_rs").setup()
 
 		-- Lua 调试服务端（osv）：只在 lua 文件里映射
-		require("dap_ext.ft_keys").map("<leader>rl", function()
-			require("osv").launch({ port = 8086 })
-		end, { filetypes = { "lua" }, desc = "[R]un [L]ua: 启动 osv（Lua 调试服务端）" })
+		require("dap-ui.keymaps").apply({
+			defaults = false,
+			mappings = {
+				["<leader>rl"] = {
+					fn = function()
+						require("osv").launch({ port = 8086 })
+					end,
+					filetypes = { "lua" },
+					desc = "[R]un [L]ua: 启动 osv（Lua 调试服务端）",
+				},
+			},
+		})
 	end,
 }

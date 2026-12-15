@@ -334,7 +334,7 @@ function M.clear_cache()
 	nudged = {}
 	-- 项目类型可能变了，重新评估按 ft/kind 收窄的 DAP 键位
 	pcall(function()
-		require("dap_ext.ft_keys").refresh()
+		require("dap-ui.keymaps").refresh()
 	end)
 end
 

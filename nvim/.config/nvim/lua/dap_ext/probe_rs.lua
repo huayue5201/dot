@@ -200,14 +200,20 @@ function M.setup()
 		M.launch(0)
 	end, { desc = "probe-rs 调试（缺芯片/ELF 时手动选）" })
 
-	require("dap_ext.ft_keys").map("<leader>dE", function()
-		M.launch(0)
-	end, {
-		filetypes = { "rust", "c", "cpp" },
-		desc = "[D]ap [E]mbedded probe-rs（自动/手动选芯片）",
-		cond = function(bufnr)
-			return project.kind(bufnr, { quiet = true }) == "embedded"
-		end,
+	require("dap-ui.keymaps").apply({
+		defaults = false,
+		mappings = {
+			["<leader>dE"] = {
+				fn = function()
+					M.launch(0)
+				end,
+				filetypes = { "rust", "c", "cpp" },
+				desc = "[D]ap [E]mbedded probe-rs（自动/手动选芯片）",
+				cond = function(bufnr)
+					return project.kind(bufnr, { quiet = true }) == "embedded"
+				end,
+			},
+		},
 	})
 end
 

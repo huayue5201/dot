@@ -48,12 +48,18 @@ return {
 		require("lib.probe_rs").setup()
 		-- 手动从 probe-rs chip list 挑芯片（不依赖硬件识别）；只在嵌入式项目的
 		-- rust/c/cpp 文件里出现，桌面 Rust 项目里没有意义
-		require("dap_ext.ft_keys").map("<leader>rC", "<cmd>ProbeRsPickChip<CR>", {
-			filetypes = { "rust", "c", "cpp" },
-			desc = "probe-rs: 手动选择芯片",
-			cond = function(bufnr)
-				return require("dap_ext.project").kind(bufnr, { quiet = true }) == "embedded"
-			end,
+		require("dap-ui.keymaps").apply({
+			defaults = false,
+			mappings = {
+				["<leader>rC"] = {
+					fn = "<cmd>ProbeRsPickChip<CR>",
+					filetypes = { "rust", "c", "cpp" },
+					desc = "probe-rs: 手动选择芯片",
+					cond = function(bufnr)
+						return require("dap_ext.project").kind(bufnr, { quiet = true }) == "embedded"
+					end,
+				},
+			},
 		})
 	end,
 }
