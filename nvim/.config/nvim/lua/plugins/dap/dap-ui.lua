@@ -90,6 +90,8 @@ return {
 						"exceptions",
 						"breakpoints",
 						"threads",
+						"disasm",
+						"memory",
 						"repl",
 						"sessions",
 						"console",
