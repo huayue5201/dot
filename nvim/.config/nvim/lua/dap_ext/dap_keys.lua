@@ -66,8 +66,6 @@ function M.setup()
 	map("<leader>dm", cmd("memory"), "[D]ap memory view (cursor expr)")
 	map("<leader>dM", memory_prompt, "[D]ap memory view (address)")
 	map("<leader>d?", cmd("help"), "[D]ap help")
-	map("<leader>dv]", cmd("focus-next"), "[D]ap focus next dock window")
-	map("<leader>dv[", cmd("focus-prev"), "[D]ap focus previous dock window")
 
 	-- 标准功能键
 	map("<F5>", cmd("continue"), "[D]ap continue / start")
