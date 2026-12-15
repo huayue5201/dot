@@ -6,7 +6,7 @@ local M = {}
 --   M.adapters(core)?  注册该语言的自定义 adapter 描述符
 --   M.configs()        返回该语言的 launch/attach 配置列表
 -- 新增语言只需在这里加一行。
-local LANGS = { "lua", "python", "go", "rust", "ccpp" }
+local LANGS = { "lua", "python", "go", "rust", "ccpp", "js" }
 
 local function each_lang(fn)
 	for _, name in ipairs(LANGS) do
