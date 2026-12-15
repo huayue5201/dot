@@ -16,7 +16,7 @@ return {
 			-- 一级分组
 			{ "<leader>a", group = "AI / Agent", icon = { icon = "󰚩 ", color = "green" } },
 			{ "<leader>c", group = "清理 / 交换文件", icon = { icon = "󰅖 ", color = "red" } },
-			{ "<leader>d", group = "调试 DAP", icon = { icon = "󰃤 ", color = "red" } },
+			{ "<leader>d", group = "调试 DAP（常用）", icon = { icon = "󰃤 ", color = "red" } },
 			{ "<leader>D", group = "Docker / DevContainer", icon = { icon = "󰡨 ", color = "blue" } },
 			{ "<leader>e", group = "资源管理器", icon = { icon = "󰙅 ", color = "azure" } },
 			{ "<leader>f", group = "查找 / 替换", icon = { icon = "󰈞 ", color = "green" } },
@@ -53,9 +53,6 @@ return {
 			-- 二级分组
 			{ "<leader>bs", group = "排序" },
 			{ "<leader>cs", group = "交换文件 (swap)" },
-			{ "<leader>dl", group = "断点列表 / 图像" },
-			{ "<leader>dm", group = "内存视图 (dap-memview)" },
-			{ "<leader>dv", group = "DAP 视图 / REPL" },
 			{ "<leader>lt", group = "标签页" },
 			{ "<leader>lw", group = "工作空间 / 项目" },
 			{ "<leader>ma", group = "归档任务" },
@@ -78,6 +75,8 @@ return {
 			--   \g*  grug-far —— 窗口内是插件自己注册的 buffer 键，且入口已挪到 <leader>f*
 			--   \x*  quickfix —— 已不存在，quickfix/loclist 现在是单独的 \q / \l
 			-- 同理 \q、\l、\Q 都是单键叶子，不构成分组。
+			{ "<localleader>d", group = "调试 DAP（进阶）", icon = { icon = "󰃤 ", color = "red" } },
+			{ "<localleader>db", group = "断点类型 / 管理" },
 			{ "<localleader>m", group = "Markmap 思维导图", icon = { icon = "󰈈 ", color = "green" } },
 			{ "<localleader>r", group = "RustOwl", icon = { icon = "󱘗 ", color = "orange" } },
 			{ "<localleader>s", group = "保存 (save)", icon = { icon = "󰆓 ", color = "green" } },
