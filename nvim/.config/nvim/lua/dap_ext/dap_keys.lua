@@ -56,16 +56,24 @@ function M.setup()
 	map("<leader>da", cmd("eval"), "[D]ap evaluate expression")
 	map("<leader>dve", cmd("hover"), "[D]ap hover")
 	map("<leader>dvr", cmd("repl-buf"), "[D]ap REPL buffer")
-	map("<leader>dvs", cmd("open"), "[D]ap scopes/stack panel")
+	map("<leader>dvs", cmd("open scopes"), "[D]ap scopes panel")
 	map("<leader>du", cmd("panel"), "[D]ap UI toggle panel")
-	map("<leader>dvf", cmd("open"), "[D]ap frames (stack panel)")
-	map("<leader>dvt", cmd("open"), "[D]ap threads (stack panel)")
+	map("<leader>dvt", cmd("open threads"), "[D]ap threads/frames panel")
 	map("<leader>dvS", cmd("sessions"), "[D]ap sessions")
 	map("<leader>dvl", cmd("log"), "[D]ap log window")
 	map("<leader>dvL", cmd("log-level"), "[D]ap log level")
 	map("<leader>dvE", cmd("watch"), "[D]ap add watch expression")
 	map("<leader>dm", cmd("memory"), "[D]ap memory view (cursor expr)")
 	map("<leader>dM", memory_prompt, "[D]ap memory view (address)")
+
+	-- 标准功能键
+	map("<F5>", cmd("continue"), "[D]ap continue / start")
+	map("<S-F5>", cmd("stop"), "[D]ap terminate")
+	map("<F9>", cmd("toggle-breakpoint"), "[D]ap toggle breakpoint")
+	map("<F10>", cmd("step-over"), "[D]ap step over")
+	map("<F11>", cmd("step-into"), "[D]ap step into")
+	map("<S-F11>", cmd("step-out"), "[D]ap step out")
+	map("<F6>", cmd("pause"), "[D]ap pause")
 
 	-- 会话期间键位覆盖（K hover、[d/]d 切帧、方向键单步、S-Right run to cursor）
 	require("dap-ui.session_keys").setup({
