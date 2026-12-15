@@ -174,6 +174,7 @@ function M.setup()
 	})
 
 	require("dap_ext.dap_keys").setup()
+	require("dap-ext.breakpoint_state").setup()
 	require("dap_ext.probe_rs").setup()
 
 	-- Lua 调试服务端（osv）：只在 lua 文件里映射
