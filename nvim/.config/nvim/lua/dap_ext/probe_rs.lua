@@ -178,8 +178,7 @@ function M.setup()
 	local core = require("dap-core")
 
 	-- probe-rs 走 stdio：默认 single-session，不占端口
-	core.register_adapter({
-		type = "probe-rs-debug",
+	core.adapters["probe-rs-debug"] = {
 		command = "probe-rs",
 		args = { "dap-server" },
 		default_request = "launch",
@@ -192,7 +191,7 @@ function M.setup()
 				},
 			},
 		},
-	})
+	}
 
 	core.on("session.event", on_event)
 
