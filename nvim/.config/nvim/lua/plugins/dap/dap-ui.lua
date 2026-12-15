@@ -14,8 +14,8 @@ return {
 			-- 反汇编 / 内存 section
 			views = { disasm = true, memory = true, count = 40, bytes = 256 },
 			statusline = true,
-			-- 排布：dapview（单窗口 winbar 标签页）| docked（dapview 多窗口并排）| panel（旧版）
-			layout = "docked",
+			-- 排布：dapview（默认，单窗口 winbar 标签页）| panel（旧版）
+			layout = "dapview",
 			enable = true,
 			-- 旧 panel 布局配置（layout = "panel" 时生效）
 			panel = { width = 60, auto_open = true, jump_to_frame = true },
@@ -81,14 +81,6 @@ return {
 			dapview = {
 				auto_open = true,
 				windows = { position = "below", size = 0.25 },
-				docked = {
-					min_columns = 100,
-					windows = {
-						{ position = "left", size = 0.22, sections = { "scopes", "watches" }, default = "scopes" },
-						{ position = "right", size = 0.25, sections = { "threads", "breakpoints" }, default = "threads" },
-						{ position = "bottom", size = 0.25, sections = { "console", "repl" }, default = "console" },
-					},
-				},
 				winbar = {
 					show = true,
 					sections = {
