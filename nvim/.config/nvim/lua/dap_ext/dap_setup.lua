@@ -6,7 +6,9 @@ local M = {}
 --   M.adapters(core)?  注册该语言的自定义 adapter 描述符
 --   M.configs()        返回该语言的 launch/attach 配置列表
 -- 新增语言只需在这里加一行。
-local LANGS = { "lua", "python", "go", "rust", "ccpp", "js" }
+-- 通用语言（python/go/rust/c/cpp/js/cs）默认配置由 dap-ui.defaults 按 filetype 自动生成；
+-- 这里只保留个人自定义的语言（Lua/osv/EmmyLua）。
+local LANGS = { "lua" }
 
 local function each_lang(fn)
 	for _, name in ipairs(LANGS) do
@@ -36,14 +38,6 @@ function M.setup()
 	local core = require("dap-core")
 	local ui = require("dap-ui")
 
-	-- 高亮：沿用旧配色（dap-ui 认这些组名）
-	vim.api.nvim_set_hl(0, "DapCoreBreakpointVerified", { fg = "#FF0000" })
-	vim.api.nvim_set_hl(0, "DapCoreBreakpointLine", { bg = "#5a3c3c" })
-	vim.api.nvim_set_hl(0, "DapCoreBreakpointPending", { fg = "#9370DB" })
-	vim.api.nvim_set_hl(0, "DapCoreBreakpointRejected", { fg = "#8B8B7A" })
-	vim.api.nvim_set_hl(0, "DapCoreStoppedLine", { bg = "#4C4C19" })
-	vim.api.nvim_set_hl(0, "YellowCursor", { fg = "#FFCC00", bg = "" })
-	vim.api.nvim_set_hl(0, "YellowBack", { bg = "#4C4C19" })
 
 	core.setup({
 		configurations = build_configs(),
@@ -215,6 +209,8 @@ function M.setup()
 		end,
 	})
 
+	-- 命令 :DapCoreUI（插件加载时通常已由 plugin/dap-ui.lua 注册；这里兜底，幂等）
+	require("dap-ui").commands()
 	require("dap_ext.dap_keys").setup()
 	require("dap-ext.breakpoint_state").setup()
 	require("dap_ext.probe_rs").setup()

@@ -1,5 +1,5 @@
--- dap-core：DAP 核心 + UI + 扩展（本地插件，替代 nvim-dap 系列）
--- 依赖 one-small-step-for-vimkind 仅用于 Lua 调试（osv）；其余功能不依赖任何调试插件。
+-- dap-core：DAP 核心 + 适配器/扩展 + AI 工具（本地插件）
+-- dap-ui 依赖本仓库；调试入口在 dap-ui 的 config 里统一初始化（dap_ext.dap_setup）。
 return {
 	dir = "~/neovim-plugins/dap-core.nvim",
 	name = "dap-core",
@@ -7,7 +7,4 @@ return {
 	dependencies = {
 		"jbyuki/one-small-step-for-vimkind",
 	},
-	config = function()
-		require("dap_ext.dap_setup").setup()
-	end,
 }
