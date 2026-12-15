@@ -36,8 +36,8 @@ function M.setup()
 
 	-- 断点
 	map("<leader>db", cmd("toggle-breakpoint"), "[D]ap toggle breakpoint")
-	map("<leader>di", cmd("breakpoint column"), "[D]ap column breakpoint")
-	map("<leader>dI", cmd("breakpoint quick-column"), "[D]ap column breakpoint (quick)")
+	map("<leader>di", cmd("breakpoint column"), "[D]ap toggle column breakpoint at cursor")
+	map("<leader>dI", cmd("breakpoint column-options"), "[D]ap column breakpoint (options)")
 	map("<leader>do", cmd("breakpoint conditional"), "[D]ap conditional/log breakpoint")
 	map("<leader>df", cmd("breakpoint function"), "[D]ap function breakpoint")
 	map("<leader>dd", cmd("breakpoint data"), "[D]ap data breakpoint")
