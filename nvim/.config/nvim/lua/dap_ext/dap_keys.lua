@@ -35,16 +35,27 @@ function M.setup()
 	map("<leader>dR", cmd("run-to-cursor"), "[D]ap run to cursor")
 
 	-- 断点
-	map("<leader>db", cmd("toggle-breakpoint"), "[D]ap toggle breakpoint")
-	map("<leader>di", cmd("breakpoint column"), "[D]ap toggle column breakpoint at cursor")
+	-- 以下光标相关的断点/单步键位走 keymaps.apply 以支持 . 重复
+	local km = require("dap-ui.keymaps")
+	km.apply({
+		defaults = false,
+		mappings = {
+			["<leader>db"] = { action = "toggle_breakpoint", desc = "[D]ap toggle breakpoint" },
+			["<leader>di"] = { action = "toggle_column_breakpoint", desc = "[D]ap toggle column breakpoint at cursor" },
+			["<leader>dt"] = { action = "toggle_breakpoint_enabled", desc = "[D]ap toggle breakpoint enabled" },
+			["<leader>dD"] = { action = "delete_breakpoint", desc = "[D]ap delete breakpoint at line" },
+			["<F9>"] = { action = "toggle_breakpoint", desc = "[D]ap toggle breakpoint" },
+			["<F10>"] = { action = "step_over", desc = "[D]ap step over" },
+			["<F11>"] = { action = "step_into", desc = "[D]ap step into" },
+			["<S-F11>"] = { action = "step_out", desc = "[D]ap step out" },
+		},
+	})
 	map("<leader>dI", cmd("breakpoint column-options"), "[D]ap column breakpoint (options)")
 	map("<leader>do", cmd("breakpoint conditional"), "[D]ap conditional/log breakpoint")
 	map("<leader>df", cmd("breakpoint function"), "[D]ap function breakpoint")
 	map("<leader>dd", cmd("breakpoint data"), "[D]ap data breakpoint")
 	map("<leader>dh", cmd("breakpoint hardware"), "[D]ap hardware breakpoint")
 	map("<leader>de", cmd("breakpoint exception"), "[D]ap exception breakpoint")
-	map("<leader>dt", cmd("breakpoint toggle"), "[D]ap toggle breakpoint enabled")
-	map("<leader>dD", cmd("breakpoint delete"), "[D]ap delete breakpoint at line")
 	map("<leader>dS", cmd("breakpoint select-delete"), "[D]ap select breakpoint to delete")
 	map("<leader>dla", cmd("breakpoint list"), "[D]ap list breakpoints")
 	map("<leader>dq", cmd("breakpoint quickfix"), "[D]ap breakpoints to quickfix")
@@ -72,10 +83,6 @@ function M.setup()
 	-- 标准功能键
 	map("<F5>", cmd("continue"), "[D]ap continue / start")
 	map("<S-F5>", cmd("stop"), "[D]ap terminate")
-	map("<F9>", cmd("toggle-breakpoint"), "[D]ap toggle breakpoint")
-	map("<F10>", cmd("step-over"), "[D]ap step over")
-	map("<F11>", cmd("step-into"), "[D]ap step into")
-	map("<S-F11>", cmd("step-out"), "[D]ap step out")
 	map("<F6>", cmd("pause"), "[D]ap pause")
 
 	-- 会话期间键位覆盖（K hover、[d/]d 切帧、方向键单步、S-Right run to cursor）
