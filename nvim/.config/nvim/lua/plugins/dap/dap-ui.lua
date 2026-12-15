@@ -9,8 +9,6 @@ return {
 		local ui = require("dap-ui")
 
 		ui.setup({
-			-- 默认启动体验：读项目 .vscode/launch.json + 按 filetype 生成语言默认配置
-			defaults = { enabled = true, discover = true, filetypes = true },
 			-- 反汇编 / 内存 section
 			views = { disasm = true, memory = true, count = 40, bytes = 256 },
 			statusline = true,
@@ -128,6 +126,10 @@ return {
 				},
 			},
 		})
+		-- 显式读取项目 .vscode/launch.json（用户自己决定是否自动发现）
+		pcall(function()
+			ui.load_launch_json()
+		end)
 
 		-- REPL 补全：blink 菜单 / 原生 pum
 		vim.api.nvim_create_autocmd("FileType", {

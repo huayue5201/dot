@@ -11,8 +11,12 @@ return {
 	config = function()
 		local core = require("dap-core")
 
-		-- 个人自定义语言配置（Lua/osv/EmmyLua）；通用语言由 dap-ui.defaults 按 filetype 自动生成
+		-- 适配器描述符由用户自己管理（插件不内置 adapter）
+		require("dap_ext.adapters").install()
+
+		-- 个人自定义语言配置（Lua/osv/EmmyLua）+ 常用语言配置
 		local lua_lang = require("dap_ext.configs.lua")
+		local general = require("dap_ext.configs.general")
 		local configurations = {}
 		if lua_lang.adapters then
 			lua_lang.adapters(core)
@@ -20,11 +24,15 @@ return {
 		for _, cfg in ipairs(lua_lang.configs()) do
 			configurations[#configurations + 1] = cfg
 		end
+		for _, cfg in ipairs(general.configs) do
+			configurations[#configurations + 1] = cfg
+		end
 
 		core.setup({
 			configurations = configurations,
 			path_mappings = {},
 		})
+		general.bind(core)
 
 		-- 断点按项目自动持久化由 dap-core 默认启用（~/.local/state/nvim/dap-core/breakpoints/<hash>.json）。
 		-- probe-rs 适配器 + 芯片/SVD/ELF 解析 + RTT 流桥接
