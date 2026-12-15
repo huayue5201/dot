@@ -55,7 +55,7 @@ function M.setup()
 	-- 评估 / UI
 	map("<leader>da", cmd("eval"), "[D]ap evaluate expression")
 	map("<leader>dve", cmd("hover"), "[D]ap hover")
-	map("<leader>dvr", cmd("repl-buf"), "[D]ap REPL buffer")
+	map("<leader>dvr", cmd("open repl"), "[D]ap REPL (dapview section)")
 	map("<leader>dvs", cmd("open scopes"), "[D]ap scopes panel")
 	map("<leader>du", cmd("panel"), "[D]ap UI toggle panel")
 	map("<leader>dvt", cmd("open threads"), "[D]ap threads/frames panel")
