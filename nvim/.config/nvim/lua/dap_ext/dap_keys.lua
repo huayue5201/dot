@@ -40,6 +40,7 @@ function M.setup()
 		defaults = false,
 		mappings = {
 			["<leader>db"] = { action = "toggle_breakpoint", desc = "[D]ap toggle breakpoint" },
+			["<leader>dB"] = { action = "breakpoint_menu", desc = "[D]ap breakpoint type menu" },
 			["<leader>dn"] = { action = "step_over", desc = "[D]ap step over" },
 			["<leader>di"] = { action = "step_into", desc = "[D]ap step into" },
 			["<leader>do"] = { action = "step_out", desc = "[D]ap step out" },
