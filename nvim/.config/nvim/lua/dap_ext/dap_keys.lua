@@ -65,6 +65,7 @@ function M.setup()
 	map("<leader>dw", cmd("watch"), "[D]ap add watch expression")
 	map("<leader>dm", cmd("memory"), "[D]ap memory view (cursor expr)")
 	map("<leader>dM", memory_prompt, "[D]ap memory view (address)")
+	map("<leader>d?", cmd("help"), "[D]ap help")
 
 	-- 标准功能键
 	map("<F5>", cmd("continue"), "[D]ap continue / start")

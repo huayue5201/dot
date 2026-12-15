@@ -26,8 +26,7 @@ return {
 			path_mappings = {},
 		})
 
-		-- 按项目持久化断点（~/.local/state/nvim/dap-core/breakpoints/<hash>.json）
-		require("dap-ext.breakpoint_state").setup()
+		-- 断点按项目自动持久化由 dap-core 默认启用（~/.local/state/nvim/dap-core/breakpoints/<hash>.json）。
 		-- probe-rs 适配器 + 芯片/SVD/ELF 解析 + RTT 流桥接
 		require("dap_ext.probe_rs").setup()
 
