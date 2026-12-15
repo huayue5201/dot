@@ -66,7 +66,7 @@ return {
 			-- 程序停住那一行的独立高亮
 			stopped = {
 				enabled = true,
-				jump = false,
+				jump = true,
 				hl_group = "DapCoreStoppedLine",
 				highlight = { bg = "#4C4C19" },
 				priority = 200,
