@@ -85,7 +85,7 @@ function M.setup()
 	map("<S-F5>", cmd("stop"), "[D]ap terminate")
 	map("<F6>", cmd("pause"), "[D]ap pause")
 
-	-- 会话期间键位覆盖（K hover、[d/]d 切帧、方向键单步、S-Right run to cursor）
+	-- 会话期间键位覆盖（K hover、[d/]d 切帧；单步默认用 F10/F11/<S-F11>，方向键不再覆盖）
 	require("dap-ui.session_keys").setup({
 		disable_lsp = true,
 		on_activate = function()
