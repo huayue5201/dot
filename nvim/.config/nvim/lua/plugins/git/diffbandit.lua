@@ -82,6 +82,26 @@ return {
 			end,
 		})
 
+		-- [diffbandit-compat] 退出 diff 后刷新 which-key 缓存。
+		-- diffbandit 会在复用的原 buffer 上为 <Space> 等键装 buffer-local nowait 映射；
+		-- 若 which-key 在此期间解析该 buffer，<Space> 会被当成普通映射而不是前缀触发器，
+		-- 退出后 diffbandit 删掉自己的映射，which-key 缓存里却仍留着旧树且没有触发器，
+		-- 导致 leader/which-key 失灵。关闭后清掉缓存并重建当前 buffer。
+		vim.api.nvim_create_autocmd("User", {
+			pattern = "DiffBanditSessionClose",
+			group = vim.api.nvim_create_augroup("diffbandit_whichkey_refresh", { clear = true }),
+			callback = function()
+				vim.schedule(function()
+					local ok, wk_buf = pcall(require, "which-key.buf")
+					if not ok then
+						return
+					end
+					wk_buf.clear({})
+					wk_buf.get()
+				end)
+			end,
+		})
+
 		-- [diffbandit-compat] ]c/[c 文件内循环（上游 goto_*_chunk 在边界会 confirm 跨文件）
 		-- ]c/[c 改成在文件内循环：到最后一个 hunk 后回到第一个（反向同理），不再弹
 		-- 「end of this file / already at first changed file」这类边界提示，也不自动跨文件
