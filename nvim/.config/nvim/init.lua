@@ -10,7 +10,6 @@ vim.g.mapleader = vim.keycode("<space>")
 vim.keymap.set({ "n", "v" }, "<space>", "<Nop>", { silent = true })
 
 -- 立即加载基础配置
-require("boot.compat") -- 只吞掉上游插件的 `client.supports_method` 弃用提示
 require("boot.settings") -- 基础 Neovim 选项
 require("boot.dotenv").load() -- 环境变量（须早于 boot.pack，见 ~/.env）
 
