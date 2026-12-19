@@ -27,6 +27,16 @@ return {
 				terminal = "console",
 				sourceLanguages = { "rust" },
 			},
+			{
+				name = "Rust: Attach to PID",
+				type = "codelldb",
+				request = "attach",
+				pid = function()
+					return require("dap-core.attach").pid("Rust process PID: ")
+				end,
+				cwd = "${workspaceFolder}",
+				sourceLanguages = { "rust" },
+			},
 		},
 	},
 }

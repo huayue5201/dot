@@ -11,11 +11,20 @@ return {
 		"MisanthropicBit/neotest-busted",
 		-- https://github.com/fredrikaverpil/neotest-golang
 		"fredrikaverpil/neotest-golang",
+		-- neotest DAP 策略依赖 require("dap")：把调用转发给 dap-core/dap-ui
+		-- https://github.com/huayue5201/dap-compat.nvim
+		{
+			dir = "~/neovim-plugins/dap-compat.nvim",
+			name = "dap-compat",
+			dependencies = { "dap-core", "dap-ui" },
+		},
 	},
 	config = function()
 		local neotest = require("neotest")
 
 		neotest.setup({
+			summary = { open = "botright vsplit | vertical resize 38" }, -- 右侧 summary，默认 50
+			output_panel = { open = "botright split | resize 20" }, -- 底部输出面板，默认 15
 			adapters = {
 				require("neotest-rust")({
 					-- （可选）为 cargo nextest 传递额外参数

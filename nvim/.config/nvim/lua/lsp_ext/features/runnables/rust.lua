@@ -173,6 +173,8 @@ local function start_debug(exe, args, cwd, env, bufnr)
 		cwd = cwd,
 		args = args or {},
 		env = env,
+		-- 否则 LLDB 表达式求值语言会回落成 Objective-C++，Rust 变量求值失败
+		sourceLanguages = { "rust" },
 	}
 	local _, err = core.apply({ type = "session.launch", config = cfg })
 	if err then

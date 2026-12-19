@@ -20,6 +20,15 @@ return {
 				program = "${fileDirname}/a.out",
 				cwd = "${workspaceFolder}",
 			},
+			{
+				name = "C: Attach to PID",
+				type = "lldb",
+				request = "attach",
+				pid = function()
+					return require("dap-core.attach").pid("C process PID: ")
+				end,
+				cwd = "${workspaceFolder}",
+			},
 		},
 		cpp = {
 			{
@@ -27,6 +36,15 @@ return {
 				type = "lldb",
 				request = "launch",
 				program = "${fileDirname}/a.out",
+				cwd = "${workspaceFolder}",
+			},
+			{
+				name = "C++: Attach to PID",
+				type = "lldb",
+				request = "attach",
+				pid = function()
+					return require("dap-core.attach").pid("C++ process PID: ")
+				end,
 				cwd = "${workspaceFolder}",
 			},
 		},

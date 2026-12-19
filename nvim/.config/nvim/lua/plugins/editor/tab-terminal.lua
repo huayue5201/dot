@@ -60,5 +60,17 @@ return {
 				return vim.b[ctx.bufnr].run_output == true or ctx.ft == "run-output"
 			end,
 		})
+
+		-- dap-ui 的 runInTerminal 终端由 dap-ui 自己管（auto_close/keep_focus/高度），
+		-- 不能收编成用户终端；匹配 TermOpen 前打的 buffer 标记和 filetype/bufname 兜底。
+		require("tab_terminal").register_foreign_rule({
+			name = "dap-ui-terminal",
+			desc = "dap-ui runInTerminal 调试终端",
+			match = function(ctx)
+				return vim.b[ctx.bufnr].dap_terminal == true
+					or ctx.ft == "dap-terminal"
+					or ctx.name:match("^dap://term/") ~= nil
+			end,
+		})
 	end,
 }

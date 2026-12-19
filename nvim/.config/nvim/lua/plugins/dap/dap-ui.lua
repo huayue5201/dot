@@ -174,7 +174,7 @@ return {
 
 			-- ── K 求值光标下表达式（hover） ─────────────────────────────────────
 			hover = {
-				-- 是否启用 hover 求值
+				-- 是否启用 K 键 hover 求值（false 时调试期间不覆盖 K，保留普通 LSP hover）
 				enabled = true,
 				-- 是否在 CursorHold 时自动求值（默认仅手动触发）
 				on_cursor_hold = false,
@@ -212,7 +212,9 @@ return {
 				auto_close = {
 					-- 自动关闭总开关
 					enabled = true,
-					-- adapter 报告 terminated 时关闭
+					-- 仅用户主动停止（<leader>ds / :DapCoreUI stop 等）才关闭；自然结束/失败保留面板
+					only_user_stop = true,
+					-- adapter 报告 terminated 时关闭（前提是用户主动停止）
 					on_terminated = true,
 					-- 被调试进程 exited 时关闭
 					on_exited = false,
@@ -279,9 +281,9 @@ return {
 					controls = {
 						-- 是否显示按钮条
 						enabled = true,
-						-- 位置："right" 右侧 | "left" 左侧
+						-- 位置："right" 右侧 | "left" 左侧（winbar 与浮动工具条都生效）
 						position = "right",
-						-- 显示模式："float" 浮动在 winbar 上；其它值按普通文本内联
+						-- 显示模式："float" 浮动工具条；其它值按普通文本内联到 winbar
 						mode = "float",
 					},
 				},

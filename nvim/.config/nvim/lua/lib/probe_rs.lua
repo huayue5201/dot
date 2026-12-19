@@ -405,6 +405,22 @@ local function rust_binaries(dir)
 	end, ret)
 end
 
+---列出项目中的 ELF 候选（用于手动选择）
+---@param dir string
+---@return string[]
+function M.elf_candidates(dir)
+	local out, seen = {}, {}
+	for _, pat in ipairs({ "/build/**/*.elf", "/cmake-build-*/**/*.elf", "/target/**/*.elf", "/**/*.elf" }) do
+		for _, f in ipairs(vim.fn.glob(dir .. pat, false, true)) do
+			if not seen[f] then
+				seen[f] = true
+				out[#out + 1] = f
+			end
+		end
+	end
+	return out
+end
+
 ---@param dir string
 ---@return string|nil
 function M.find_elf(dir)

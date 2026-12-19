@@ -64,21 +64,6 @@ function M.build_configs(bufnr)
 	}
 end
 
----@param dir string
----@return string[]
-local function elf_candidates(dir)
-	local out, seen = {}, {}
-	for _, pat in ipairs({ "/build/**/*.elf", "/cmake-build-*/**/*.elf", "/target/**/*.elf", "/**/*.elf" }) do
-		for _, f in ipairs(vim.fn.glob(dir .. pat, false, true)) do
-			if not seen[f] then
-				seen[f] = true
-				out[#out + 1] = f
-			end
-		end
-	end
-	return out
-end
-
 ---@param config table
 local function launch(config)
 	local core = require("dap-core")
@@ -114,7 +99,7 @@ function M.launch(bufnr)
 			launch(config)
 			return
 		end
-		local candidates = elf_candidates(config.cwd)
+		local candidates = prs.elf_candidates(config.cwd)
 		vim.ui.select(candidates, { prompt = "选择要调试的 ELF" }, function(choice)
 			if not choice then
 				return

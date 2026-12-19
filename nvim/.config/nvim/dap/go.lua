@@ -18,6 +18,16 @@ return {
 				program = "${file}",
 				arguments = { allowNonTerminalInteractive = true },
 			},
+			{
+				name = "Go: Attach to PID",
+				type = "delve",
+				request = "attach",
+				mode = "local",
+				processId = function()
+					return require("dap-core.attach").pid("Go process PID: ")
+				end,
+				cwd = "${workspaceFolder}",
+			},
 		},
 	},
 }

@@ -70,12 +70,7 @@ local function dirname(path)
 end
 
 local function is_executable_file(path)
-	local st
-	if vim and vim.uv and vim.uv.fs_stat then
-		st = vim.uv.fs_stat(path)
-	elseif vim and vim.loop and vim.loop.fs_stat then
-		st = vim.loop.fs_stat(path)
-	end
+	local st = vim.uv.fs_stat(path)
 	if not st or st.type ~= "file" or type(st.mode) ~= "number" then
 		return false
 	end
@@ -131,7 +126,7 @@ local function find_workspace_binary(root, root_text)
 	end
 	-- 最后兜底：target/debug 下最新的可执行文件（workspace 成员没写 members 或路径推算失败时）
 	local debug_dir = root .. "/target/debug"
-	local uv = vim and (vim.uv or vim.loop)
+	local uv = vim.uv
 	if uv and uv.fs_scandir then
 		local handle = uv.fs_scandir(debug_dir)
 		if handle then

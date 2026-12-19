@@ -61,19 +61,7 @@ return {
 			-- 例如：{ supportsRunInTerminalRequest = true }（dap-ui 会自行声明）
 			-- caps = {},
 
-			-- ── 线日志（协议原文 + 诊断信息） ───────────────────────────────────
-			log = {
-				-- 默认关闭；true 时开启环形缓冲日志（可用于 :DapShowLog / AI 读取）
-				enabled = false,
-				-- 日志级别："error" | "warn" | "info" | "debug"
-				level = "info",
-				-- 是否记录 DAP 收发原始 JSON；level = "debug" 时自动开启
-				wire = false,
-				-- 同时追加写入文件（nil = 只保留内存环形缓冲）
-				path = nil,
-				-- 自定义行接收回调：function(line: string)
-				-- sink = function(line) end,
-			},
+			-- 线日志默认关闭；用 :DapCoreUI log-level 设置并持久化（显式写 log = {...} 会覆盖持久化配置）。
 
 			-- ── 环境注入（高级） ────────────────────────────────────────────────
 			-- 默认实现基于 vim；纯 Lua 测试宿主或不使用 nvim UI 时可整体替换。

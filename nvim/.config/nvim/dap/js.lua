@@ -21,6 +21,16 @@ return {
 				program = "${file}",
 				cwd = "${workspaceFolder}",
 			},
+			{
+				name = "JavaScript: Attach to Node (--inspect)",
+				type = "pwa-node",
+				request = "attach",
+				address = "127.0.0.1",
+				port = function()
+					return require("dap-core.attach").port("Node --inspect port: ", "9229")
+				end,
+				cwd = "${workspaceFolder}",
+			},
 		},
 		typescript = {
 			{
@@ -28,6 +38,16 @@ return {
 				type = "pwa-node",
 				request = "launch",
 				program = "${file}",
+				cwd = "${workspaceFolder}",
+			},
+			{
+				name = "TypeScript: Attach to Node (--inspect)",
+				type = "pwa-node",
+				request = "attach",
+				address = "127.0.0.1",
+				port = function()
+					return require("dap-core.attach").port("Node --inspect port: ", "9229")
+				end,
 				cwd = "${workspaceFolder}",
 			},
 		},

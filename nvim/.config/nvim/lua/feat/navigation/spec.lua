@@ -64,6 +64,7 @@ M.windows = {
 	},
 	["dap-float"] = { keys = { q = "close" } },
 	["dap-view-term"] = { keys = { q = "close" } },
+	["dap-terminal"] = { keys = { q = "close" } },
 	["dap-view"] = { keys = { q = function() require("dap-ui.dapview").close() end } },
 
 	-- ===== overseer / neotest =====

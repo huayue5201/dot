@@ -32,6 +32,8 @@ function M.setup()
 	map("<leader>dp", cmd("pause"), "[D]ap pause")
 	map("<leader>dc", cmd("run-to-cursor"), "[D]ap run to cursor")
 	map("<leader>du", cmd("panel"), "[D]ap UI toggle panel")
+	map("<leader>dw", cmd("watch"), "[D]ap add watch expression")
+	map("<leader>dm", cmd("menu"), "[D]ap UI menu")
 	map("<leader>d?", cmd("help"), "[D]ap help")
 
 	-- 单步与断点走 keymaps.apply 以支持 . 重复
@@ -85,7 +87,6 @@ function M.setup()
 	map("<localleader>dvS", cmd("sessions"), "[D]ap sessions")
 	map("<localleader>dvl", cmd("log"), "[D]ap wire log section")
 	map("<localleader>dvL", cmd("log-level"), "[D]ap log level")
-	map("<localleader>dw", cmd("watch"), "[D]ap add watch expression")
 	map("<localleader>dm", cmd("memory"), "[D]ap memory view (cursor expr)")
 	map("<localleader>dM", memory_prompt, "[D]ap memory view (address)")
 
