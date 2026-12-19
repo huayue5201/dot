@@ -134,7 +134,9 @@ return {
 			-- <CR> 浮窗查看 agent：第二显示端，不是副本——agent 仍在原 session/pane 里跑，
 			-- 关窗只是 detach。打开时是 normal 模式，按 i 才把按键送进去；
 			-- readonly = true 则连 i 也不放行（tmux 加 -r；rex 永远只读，输入回 Rex）。
-			view = { readonly = false, width = 0.8, height = 0.75 },
+			auto_view = true, --（默认）：agent 等你确认时只通知，自己在面板里按 <CR>
+			-- 打开该 agent 的镜像窗口确认；true 则自动弹出镜像，离开阻塞后自动关闭。
+			view = { readonly = false, width = 0.8, height = 0.75, auto_view = false },
 			-- 图标全在这里：扁平字符串 = 某个 agent 的图标（键为 backend/实例 id，缺省回落
 			-- fallback），ui 组 = 面板/状态栏/通知上的所有标记。下面是默认值，按需改。
 			icons = {
